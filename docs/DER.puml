@@ -1,0 +1,262 @@
+@startuml DER
+' Diagrama entidad-relación de la base escuela_jose_hernandez
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam dpi 110
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F5A9B
+  HeaderBackgroundColor #E7F0FA
+}
+
+entity "cursos" as cursos {
+  * id_curso : INT <<PK>>
+  --
+  anio : TINYINT (1 a 7)
+  division : VARCHAR(10) (burbuja)
+  especialidad : VARCHAR(60)
+  turno : VARCHAR(20)
+  activo : TINYINT(1)
+  <<UNIQUE (anio, division, especialidad)>>
+}
+
+entity "usuarios" as usuarios {
+  * id_usuario : INT <<PK>>
+  --
+  nombre : VARCHAR(80)
+  apellido : VARCHAR(80)
+  email : VARCHAR(150) <<UNIQUE>>
+  password_hash : VARCHAR(100)
+  rol : ENUM(administrador, docente, estudiante, preceptor)
+  id_curso : INT <<FK>> (estudiantes)
+  activo : TINYINT(1)
+  creado_en : DATETIME
+}
+
+entity "preceptores_cursos" as pc {
+  * id_preceptor : INT <<PK, FK>>
+  * id_curso : INT <<PK, FK>>
+}
+
+entity "materias" as materias {
+  * id_materia : INT <<PK>>
+  --
+  nombre : VARCHAR(100)
+  descripcion : VARCHAR(255)
+  especialidad : VARCHAR(60) (vacía = formación general)
+  tipo : ENUM(taller, curricular, practicas)
+  activa : TINYINT(1)
+}
+
+entity "materias_cursos" as mc {
+  * id_materia : INT <<PK, FK>>
+  * id_curso : INT <<PK, FK>>
+  --
+  1 fila = una burbuja
+  2 o más = en conjunto
+  ninguna = general
+}
+
+entity "docentes_materias" as dm {
+  * id_docente : INT <<PK, FK>>
+  * id_materia : INT <<PK, FK>>
+}
+
+entity "cuestionarios" as cuestionarios {
+  * id_cuestionario : INT <<PK>>
+  --
+  id_materia : INT <<FK>>
+  id_docente : INT <<FK>>
+  titulo : VARCHAR(150)
+  descripcion : TEXT
+  estado : ENUM(borrador, publicado, cerrado)
+  fecha_apertura : DATETIME
+  fecha_cierre : DATETIME
+  duracion_minutos : SMALLINT
+  intentos_permitidos : TINYINT
+  creado_en : DATETIME
+}
+
+entity "preguntas" as preguntas {
+  * id_pregunta : INT <<PK>>
+  --
+  id_cuestionario : INT <<FK>>
+  enunciado : TEXT
+  puntaje : DECIMAL(5,2)
+  imagen_url : VARCHAR(500)
+  orden : SMALLINT
+}
+
+entity "opciones" as opciones {
+  * id_opcion : INT <<PK>>
+  --
+  id_pregunta : INT <<FK>>
+  texto : VARCHAR(500)
+  es_correcta : TINYINT(1)
+  orden : TINYINT
+}
+
+entity "intentos" as intentos {
+  * id_intento : INT <<PK>>
+  --
+  id_cuestionario : INT <<FK>>
+  id_estudiante : INT <<FK>>
+  numero_intento : TINYINT
+  estado : ENUM(en_curso, entregado, corregido)
+  fecha_inicio : DATETIME
+  fecha_entrega : DATETIME
+}
+
+entity "respuestas" as respuestas {
+  * id_respuesta : INT <<PK>>
+  --
+  id_intento : INT <<FK>>
+  id_pregunta : INT <<FK>>
+  id_opcion : INT <<FK>>
+  respondido_en : DATETIME
+}
+
+entity "calificaciones" as calificaciones {
+  * id_calificacion : INT <<PK>>
+  --
+  id_intento : INT <<FK, UNIQUE>>
+  puntos_obtenidos : DECIMAL(8,2)
+  puntos_totales : DECIMAL(8,2)
+  porcentaje : DECIMAL(5,2)
+  nota : DECIMAL(4,2)
+  fecha_correccion : DATETIME
+  observacion : VARCHAR(255)
+}
+
+entity "auditoria_calificaciones" as auditoria {
+  * id_auditoria : INT <<PK>>
+  --
+  id_calificacion : INT <<FK>>
+  nota_anterior : DECIMAL(4,2)
+  nota_nueva : DECIMAL(4,2)
+  observacion_anterior : VARCHAR(255)
+  observacion_nueva : VARCHAR(255)
+  modificado_por : INT <<FK>>
+  modificado_en : DATETIME
+}
+
+entity "tareas" as tareas {
+  * id_tarea : INT <<PK>>
+  --
+  id_materia : INT <<FK>>
+  id_docente : INT <<FK>>
+  titulo : VARCHAR(150)
+  consigna : TEXT
+  enlace_url : VARCHAR(500)
+  estado : ENUM(borrador, publicada, cerrada)
+  fecha_limite : DATETIME
+  creado_en : DATETIME
+}
+
+entity "entregas_tareas" as entregas {
+  * id_entrega : INT <<PK>>
+  --
+  id_tarea : INT <<FK>>
+  id_estudiante : INT <<FK>>
+  respuesta : TEXT
+  enlace_url : VARCHAR(500)
+  estado : ENUM(entregada, corregida, devuelta)
+  entregada_en : DATETIME
+  nota : DECIMAL(4,2)
+  comentario_bien : TEXT
+  comentario_mejorar : TEXT
+  corregida_por : INT <<FK>>
+  corregida_en : DATETIME
+  <<UNIQUE (id_tarea, id_estudiante)>>
+}
+
+entity "notificaciones" as notif {
+  * id_notificacion : INT <<PK>>
+  --
+  id_usuario : INT <<FK>>
+  tipo : VARCHAR(30)
+  mensaje : VARCHAR(255)
+  enlace : VARCHAR(255)
+  leida : TINYINT(1)
+  creada_en : DATETIME
+}
+
+entity "columnas_planilla" as columnas {
+  * id_columna : INT <<PK>>
+  --
+  id_materia : INT <<FK>>
+  creada_por : INT <<FK>>
+  titulo : VARCHAR(100)
+  fecha : DATE
+}
+
+entity "notas_planilla" as notasp {
+  * id_columna : INT <<PK, FK>>
+  * id_estudiante : INT <<PK, FK>>
+  --
+  nota : DECIMAL(4,2)
+}
+
+entity "notas_finales" as finales {
+  * id_materia : INT <<PK, FK>>
+  * id_estudiante : INT <<PK, FK>>
+  --
+  nota : DECIMAL(4,2)
+  comentario : VARCHAR(255)
+  cargada_por : INT <<FK>>
+  actualizada_en : DATETIME
+}
+
+entity "planillas_asistencia" as pasis {
+  * id_planilla : INT <<PK>>
+  --
+  id_curso : INT <<FK>>
+  id_materia : INT <<FK>> (NULL = diaria)
+  fecha : DATE
+  tomada_por : INT <<FK>>
+}
+
+entity "asistencias" as asis {
+  * id_planilla : INT <<PK, FK>>
+  * id_estudiante : INT <<PK, FK>>
+  --
+  estado : ENUM(presente, ausente, tarde, justificado)
+  observacion : VARCHAR(150)
+}
+
+cursos |o--o{ usuarios : "agrupa (estudiantes)"
+cursos ||--o{ pc
+usuarios ||--o{ pc : "tiene a cargo (preceptor)"
+cursos ||--o{ mc : "tiene"
+materias ||--o{ mc : "se dicta en"
+materias ||--o{ tareas : "tiene"
+usuarios ||--o{ tareas : "crea (docente)"
+tareas ||--o{ entregas : "recibe"
+usuarios ||--o{ entregas : "entrega (estudiante)"
+usuarios ||--o{ notif : "recibe"
+materias ||--o{ columnas : "tiene"
+columnas ||--o{ notasp : "tiene"
+usuarios ||--o{ notasp : "obtiene"
+materias ||--o{ finales : "cierra con"
+usuarios ||--o{ finales : "obtiene"
+cursos ||--o{ pasis : "registra"
+materias |o--o{ pasis : "registra (docente)"
+pasis ||--|{ asis : "contiene"
+usuarios ||--o{ asis : "figura en"
+usuarios ||--o{ dm : "dicta (docente)"
+materias ||--o{ dm
+materias ||--o{ cuestionarios : "tiene"
+usuarios ||--o{ cuestionarios : "crea (docente)"
+cuestionarios ||--o{ preguntas : "tiene"
+preguntas ||--|{ opciones : "tiene 2 a 6"
+cuestionarios ||--o{ intentos : "recibe"
+usuarios ||--o{ intentos : "realiza (estudiante)"
+intentos ||--o{ respuestas : "contiene"
+preguntas ||--o{ respuestas : "es respondida en"
+opciones ||--o{ respuestas : "es elegida en"
+intentos ||--o| calificaciones : "genera 1"
+calificaciones ||--o{ auditoria : "se audita en"
+usuarios |o--o{ auditoria : "modifica"
+@enduml

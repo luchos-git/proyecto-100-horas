@@ -1,0 +1,25 @@
+@startuml arquitectura
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+actor Usuario
+node "Navegador" {
+  [HTML / CSS /\nJavaScript vanilla] as FRONT
+}
+cloud "Render" {
+  node "Servicio web Node.js" {
+    [Express\n(sirve /Public)] as EXP
+    [API REST /api\nrutas + middleware\n(JWT, roles)] as API
+    [mysql2/promise\n(pool de conexiones)] as POOL
+  }
+}
+cloud "Clever Cloud" {
+  database "MySQL\nescuela_jose_hernandez" as DB
+}
+Usuario --> FRONT
+FRONT --> EXP : HTML, CSS, JS
+FRONT --> API : fetch("/api/...") rutas relativas
+EXP -[hidden]- API
+API --> POOL
+POOL --> DB : variables MYSQL_ADDON_*
+@enduml

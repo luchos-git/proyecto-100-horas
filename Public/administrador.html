@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel del administrador · Aula de Evaluaciones</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/formularios.css">
+  <link rel="stylesheet" href="css/paneles.css">
+</head>
+<body data-pagina="administrador">
+  <header id="cabecera"></header>
+  <main class="contenedor">
+    <h1 style="margin-bottom:14px">Panel del administrador</h1>
+    <div class="tabs" role="tablist">
+      <button class="tab-boton" data-tab="usuarios" role="tab">Usuarios</button>
+      <button class="tab-boton" data-tab="cursos" role="tab">Cursos</button>
+      <button class="tab-boton" data-tab="asignaciones" role="tab">Asignaciones</button>
+      <button class="tab-boton" data-tab="materias" role="tab">Materias</button>
+      <button class="tab-boton" data-tab="planillas" role="tab">Planillas y asistencia</button>
+      <button class="tab-boton" data-tab="cuestionarios" role="tab">Cuestionarios</button>
+      <button class="tab-boton" data-tab="resultados" role="tab">Resultados generales</button>
+    </div>
+    <section data-panel="usuarios">
+      <div class="encabezado-panel">
+        <div class="filtros" style="margin:0;flex:1">
+          <div class="campo"><label for="u-buscar">Buscar</label><input type="text" id="u-buscar" placeholder="Nombre, apellido o correo"></div>
+          <div class="campo"><label for="u-rol">Rol</label><select id="u-rol"><option value="">Todos</option><option value="administrador">Administrador</option><option value="docente">Docente</option><option value="preceptor">Preceptor/a</option><option value="estudiante">Estudiante</option></select></div>
+          <div class="campo"><label for="u-curso">Curso</label><select id="u-curso"><option value="">Todos</option></select></div>
+          <div class="campo"><label for="u-anio">Año</label><select id="u-anio"><option value="">Todos</option><option value="1">1°</option><option value="2">2°</option><option value="3">3°</option><option value="4">4°</option><option value="5">5°</option><option value="6">6°</option><option value="7">7°</option></select></div>
+          <div class="campo"><label for="u-esp">Especialidad</label><select id="u-esp"><option value="">Todas</option></select></div>
+          <div class="campo"><label for="u-activo">Estado</label><select id="u-activo"><option value="">Todos</option><option value="1">Activos</option><option value="0">Desactivados</option></select></div>
+        </div>
+        <button class="btn" id="b-nuevo-usuario">+ Nuevo usuario</button>
+      </div>
+      <div class="tarjeta"><div class="tabla-contenedor" id="tabla-usuarios"></div></div>
+    </section>
+    <section data-panel="cursos" hidden>
+      <div class="encabezado-panel"><h2>Cursos</h2><button class="btn" id="b-nuevo-curso">+ Nuevo curso</button></div>
+      <div class="tarjeta"><div class="tabla-contenedor" id="tabla-cursos"></div></div>
+    </section>
+    <section data-panel="asignaciones" hidden>
+      <div id="as-pendientes" class="pendientes" aria-live="polite"></div>
+      <div class="subtabs" role="group" aria-label="Qué asignar">
+        <button type="button" class="subtab activa" data-subtab="estudiantes" aria-pressed="true">Estudiantes a cursos</button>
+        <button type="button" class="subtab" data-subtab="docentes" aria-pressed="false">Docentes a materias</button>
+        <button type="button" class="subtab" data-subtab="preceptores" aria-pressed="false">Preceptores a cursos</button>
+      </div>
+      <div id="as-contenido"></div>
+    </section>
+    <section data-panel="materias" hidden>
+      <div class="encabezado-panel">
+        <div class="filtros" style="margin:0;flex:1"><div class="campo"><label for="m-filtro-curso">Curso</label><select id="m-filtro-curso"><option value="">Todos</option></select></div>
+          <div class="campo"><label for="m-filtro-tipo">Tipo</label><select id="m-filtro-tipo"><option value="">Todos</option><option value="taller">Taller</option><option value="curricular">Curricular</option><option value="practicas">Prácticas profesionalizantes</option></select></div></div>
+        <button class="btn" id="b-nueva-materia">+ Nueva materia</button>
+      </div>
+      <div class="tarjeta"><div class="tabla-contenedor" id="tabla-materias"></div></div>
+    </section>
+    <section data-panel="cuestionarios" hidden>
+      <div class="filtros">
+        <div class="campo"><label for="c-materia">Materia</label><select id="c-materia"><option value="">Todas</option></select></div>
+        <div class="campo"><label for="c-estado">Estado</label><select id="c-estado"><option value="">Todos</option><option value="borrador">Borrador</option><option value="publicado">Publicado</option><option value="cerrado">Cerrado</option></select></div>
+      </div>
+      <div class="tarjeta"><div class="tabla-contenedor" id="tabla-cuestionarios"></div></div>
+    </section>
+    <section data-panel="planillas" hidden>
+      <p class="aviso-info">Solo consulta.</p>
+      <div class="filtros">
+        <div class="campo"><label for="pl-curso">Curso</label><select id="pl-curso"></select></div>
+        <div class="campo"><label for="pl-vista">Ver</label><select id="pl-vista"><option value="boletin">Notas finales del curso</option><option value="planilla">Planilla de una materia</option><option value="asistencia">Asistencia diaria</option><option value="resumen">Resumen de asistencia</option></select></div>
+        <div class="campo" id="pl-campo-materia" hidden><label for="pl-materia">Materia</label><select id="pl-materia"></select></div>
+      </div>
+      <div class="tarjeta" id="pl-contenido"></div>
+    </section>
+    <section data-panel="resultados" hidden>
+      <div id="totales" class="resumen"></div>
+      <div class="tarjeta"><h2 style="margin-bottom:10px">Estadísticas por cuestionario</h2><div class="tabla-contenedor" id="tabla-estadisticas"></div></div>
+      <div class="tarjeta"><h2 style="margin-bottom:4px">Cambios de notas</h2><p class="meta" style="margin-bottom:10px">Cada vez que un docente o el administrador modifica una nota queda registrado acá.</p><div class="tabla-contenedor" id="tabla-auditoria"></div></div>
+    </section>
+  </main>
+  <footer>
+    <p>Aula de Evaluaciones · Escuela Técnica N.º 7 José Hernández</p>
+    <p>Proyecto de la orientación Programación</p>
+  </footer>
+  <script src="js/mostrarMensaje.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/modulos.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/planilla.js"></script>
+  <script src="js/asistencia.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/asignaciones.js"></script>
+  <script src="js/eventos.js"></script>
+</body>
+</html>

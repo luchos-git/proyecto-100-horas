@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi aula · Aula de Evaluaciones</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/formularios.css">
+  <link rel="stylesheet" href="css/paneles.css">
+</head>
+<body data-pagina="estudiante">
+  <header id="cabecera"></header>
+  <main class="contenedor">
+    <h1 style="margin-bottom:2px">Mi aula</h1>
+    <p class="meta" id="mi-curso" style="margin-bottom:12px"></p>
+    <div class="botones-materia" id="botones-materia" role="group" aria-label="Materias"></div>
+    <h2 id="titulo-materia" class="titulo-materia"></h2>
+    <div class="tabs" role="tablist">
+      <button class="tab-boton" data-tab="evaluaciones" role="tab">Evaluaciones</button>
+      <button class="tab-boton" data-tab="tareas" role="tab">Tareas</button>
+      <button class="tab-boton" data-tab="notas" role="tab">Mis notas</button>
+      <button class="tab-boton" data-tab="asistencia" role="tab">Asistencia</button>
+    </div>
+    <section data-panel="evaluaciones"><div id="lista-evaluaciones" class="grilla"></div></section>
+    <section data-panel="tareas" hidden><div id="lista-tareas" class="grilla"></div></section>
+    <section data-panel="notas" hidden>
+      <div id="lista-notas" class="grilla grilla-ancha"></div>
+      <div class="tarjeta" style="margin-top:16px"><h2 style="margin-bottom:10px">Historial de evaluaciones en línea</h2><div class="tabla-contenedor" id="tabla-calificaciones"></div></div>
+    </section>
+    <section data-panel="asistencia" hidden><div class="tarjeta"><div class="tabla-contenedor" id="tabla-asistencia"></div></div></section>
+  </main>
+  <footer>
+    <p>Aula de Evaluaciones · Escuela Técnica N.º 7 José Hernández</p>
+    <p>Proyecto de la orientación Programación</p>
+  </footer>
+  <script src="js/mostrarMensaje.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/modulos.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/evaluaciones.js"></script>
+  <script src="js/eventos.js"></script>
+</body>
+</html>

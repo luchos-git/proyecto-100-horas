@@ -1,0 +1,32 @@
+{
+  "name": "aula-de-evaluaciones-tecnica7",
+  "version": "1.0.0",
+  "description": "Aula de Evaluaciones - Técnica 7 José Hernández: cuestionarios tipo test con corrección automática y registro de notas (Express + MySQL).",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "db:instalar": "node scripts/instalar_bd.js",
+    "db:datos-prueba": "node scripts/instalar_bd.js --con-datos-prueba",
+    "crear-admin": "node scripts/crear_admin.js",
+    "limpiar-pruebas": "node scripts/limpiar_pruebas.js",
+    "test": "node --test --test-concurrency=1 tests/flujo.test.js tests/ampliacion.test.js",
+    "db:archivos-clever": "node scripts/archivos_clever.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.24.6"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

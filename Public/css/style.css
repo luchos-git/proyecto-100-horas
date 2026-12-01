@@ -1,0 +1,106 @@
+/* Aula de Evaluaciones - Técnica 7 José Hernández
+   Los colores están en variables: para usar los colores oficiales de la escuela, cambiá solo este bloque. */
+:root {
+  --fondo: #f7f4ed;
+  --superficie: #ffffff;
+  --texto: #26303b;
+  --suave: #5f6b78;
+  --primario: #1f5a9b;
+  --primario-osc: #174a82;
+  --primario-claro: #e7f0fa;
+  --acento: #d98a1f;
+  --borde: #e5dfd2;
+  --ok: #24643b;      --ok-fondo: #e8f5e9;
+  --error: #b42318;   --error-fondo: #fce8e6;
+  --aviso: #875400;   --aviso-fondo: #fff1d6;
+  --radio: 12px;
+  --sombra: 0 2px 8px rgba(60, 45, 15, .08);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--fondo); color: var(--texto); line-height: 1.5;
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+h1, h2, h3 { line-height: 1.25; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.05rem; }
+a { color: var(--primario); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+
+/* Cabecera y menú (en celular el menú se abre desde el botón ☰, como el menú lateral de Plat Mov) */
+#cabecera { background: var(--superficie); border-bottom: 3px solid var(--primario); box-shadow: var(--sombra); position: sticky; top: 0; z-index: 20; }
+.cab-interior { max-width: 1100px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--texto); }
+.marca img { width: 40px; height: 40px; }
+.marca span { display: flex; flex-direction: column; line-height: 1.15; }
+.marca small { color: var(--suave); font-size: .78rem; }
+.menu { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.menu a { padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--texto); font-weight: 500; }
+.menu a:hover, .menu a.actual { background: var(--primario-claro); color: var(--primario-osc); }
+.menu .usuario { font-size: .85rem; color: var(--suave); padding: 0 8px; }
+.hamburguesa { display: none; background: none; border: 1px solid var(--borde); border-radius: 8px; font-size: 1.4rem; padding: 2px 10px; cursor: pointer; }
+@media (max-width: 820px) {
+  .hamburguesa { display: block; }
+  .menu { display: none; width: 100%; flex-direction: column; align-items: stretch; padding-bottom: 8px; }
+  .menu.abierto { display: flex; }
+  .menu .usuario { padding: 8px 12px; }
+}
+
+main.contenedor { width: 100%; max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; flex: 1; }
+footer { text-align: center; padding: 18px 12px; color: var(--suave); font-size: .85rem; border-top: 1px solid var(--borde); background: var(--superficie); }
+
+/* Tarjetas */
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: 20px; }
+.tarjeta + .tarjeta { margin-top: 16px; }
+.grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.grilla .tarjeta + .tarjeta { margin-top: 0; }
+.tarjeta h3 { margin-bottom: 4px; }
+.meta { color: var(--suave); font-size: .9rem; }
+.datos { list-style: none; margin: 10px 0; font-size: .9rem; color: var(--suave); }
+.datos li { padding: 2px 0; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* Botones */
+.btn { display: inline-block; background: var(--primario); color: #fff; border: 1px solid var(--primario); border-radius: 9px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; }
+.btn:hover { background: var(--primario-osc); }
+.btn-sec { background: #fff; color: var(--primario); }
+.btn-sec:hover { background: var(--primario-claro); }
+.btn-peligro { background: var(--error); border-color: var(--error); }
+.btn-peligro:hover { background: #8f1c12; }
+.btn-chico { padding: 5px 11px; font-size: .88rem; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+/* Etiquetas de estado */
+.etiqueta { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: #eee; color: #444; }
+.etiqueta-borrador, .etiqueta-en_curso { background: var(--aviso-fondo); color: var(--aviso); }
+.etiqueta-publicado, .etiqueta-corregido, .etiqueta-activo, .etiqueta-aprobado { background: var(--ok-fondo); color: var(--ok); }
+.etiqueta-cerrado, .etiqueta-inactivo, .etiqueta-desaprobado { background: var(--error-fondo); color: var(--error); }
+.etiqueta-rol { background: var(--primario-claro); color: var(--primario-osc); }
+
+/* Mensajes (aparecen arriba y se van solos) */
+#mensaje { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 520px); z-index: 60; padding: 12px 18px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-weight: 600; background: #fff; border: 1px solid var(--borde); }
+#mensaje.ok { background: var(--ok-fondo); color: var(--ok); border-color: #b8d9bf; }
+#mensaje.error { background: var(--error-fondo); color: var(--error); border-color: #f2c7c4; }
+
+/* Tablas */
+.tabla-contenedor { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { background: #faf7f0; font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); white-space: nowrap; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+tr:hover td { background: #fcfaf5; }
+
+/* Ventana modal */
+dialog.modal { border: none; border-radius: var(--radio); padding: 0; width: min(94vw, 620px); max-height: 92vh; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+dialog.modal::backdrop { background: rgba(20, 25, 35, .5); }
+.modal-form { display: flex; flex-direction: column; max-height: 92vh; }
+.modal-cab { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--borde); }
+.modal-cab .cerrar { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
+.modal-cuerpo { padding: 18px 20px; overflow-y: auto; }
+.modal-pie { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--borde); }
+
+.vacio { text-align: center; color: var(--suave); padding: 36px 12px; }
+.cargando { text-align: center; color: var(--suave); padding: 28px; }
+.enlace-volver { display: inline-block; margin-bottom: 14px; }

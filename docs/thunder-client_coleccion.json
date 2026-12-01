@@ -1,0 +1,782 @@
+{
+  "clientName": "Thunder Client",
+  "collectionName": "Aula de Evaluaciones - Técnica 7",
+  "collectionId": "aula-evaluaciones-t7",
+  "dateExported": "2026-11-29T12:00:00.000Z",
+  "version": "1.2",
+  "folders": [],
+  "requests": [
+    {
+      "_id": "req-01",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "01 - Registro de estudiante",
+      "url": "{{baseUrl}}/api/auth/registro",
+      "method": "POST",
+      "sortNum": 10000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"nombre\": \"Lucía\",\n  \"apellido\": \"Fernández\",\n  \"email\": \"lucia.fernandez@ejemplo.com\",\n  \"password\": \"Clave12345\"\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.token",
+          "action": "setto",
+          "value": "{{tokenEstudiante}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "json.usuario.id_usuario",
+          "action": "setto",
+          "value": "{{idEstudiante}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-02",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "02 - Login del administrador",
+      "url": "{{baseUrl}}/api/auth/login",
+      "method": "POST",
+      "sortNum": 20000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.token",
+          "action": "setto",
+          "value": "{{tokenAdmin}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-03",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "03 - Login del docente",
+      "url": "{{baseUrl}}/api/auth/login",
+      "method": "POST",
+      "sortNum": 30000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"email\": \"{{docenteEmail}}\",\n  \"password\": \"{{docentePassword}}\"\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.token",
+          "action": "setto",
+          "value": "{{tokenDocente}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "json.usuario.id_usuario",
+          "action": "setto",
+          "value": "{{idDocente}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-04",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "04 - Login del estudiante",
+      "url": "{{baseUrl}}/api/auth/login",
+      "method": "POST",
+      "sortNum": 40000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"email\": \"lucia.fernandez@ejemplo.com\",\n  \"password\": \"Clave12345\"\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.token",
+          "action": "setto",
+          "value": "{{tokenEstudiante}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-05",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "05 - Quién soy (token)",
+      "url": "{{baseUrl}}/api/auth/me",
+      "method": "GET",
+      "sortNum": 50000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-06",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "06 - Consultar usuarios (administrador)",
+      "url": "{{baseUrl}}/api/usuarios?rol=docente",
+      "method": "GET",
+      "sortNum": 60000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenAdmin}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-07",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "07 - El estudiante NO puede consultar usuarios",
+      "url": "{{baseUrl}}/api/usuarios",
+      "method": "GET",
+      "sortNum": 70000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-08",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "08 - Crear materia",
+      "url": "{{baseUrl}}/api/materias",
+      "method": "POST",
+      "sortNum": 80000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenAdmin}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"nombre\": \"Taller de Programación\",\n  \"descripcion\": \"Materia creada desde Thunder Client\",\n  \"docentes\": [\n    {{idDocente}}\n  ]\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.id_materia",
+          "action": "setto",
+          "value": "{{idMateria}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-09",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "09 - Crear cuestionario",
+      "url": "{{baseUrl}}/api/cuestionarios",
+      "method": "POST",
+      "sortNum": 90000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"id_materia\": {{idMateria}},\n  \"titulo\": \"Repaso de HTML y CSS\",\n  \"descripcion\": \"Dos preguntas de práctica\",\n  \"duracion_minutos\": 15,\n  \"intentos_permitidos\": 2\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.id_cuestionario",
+          "action": "setto",
+          "value": "{{idCuestionario}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-10",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "10 - Crear pregunta 1 (con sus 4 opciones)",
+      "url": "{{baseUrl}}/api/cuestionarios/{{idCuestionario}}/preguntas",
+      "method": "POST",
+      "sortNum": 100000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"enunciado\": \"¿Qué etiqueta crea un enlace?\",\n  \"puntaje\": 2,\n  \"opciones\": [\n    {\n      \"texto\": \"<a>\",\n      \"es_correcta\": true\n    },\n    {\n      \"texto\": \"<p>\",\n      \"es_correcta\": false\n    },\n    {\n      \"texto\": \"<div>\",\n      \"es_correcta\": false\n    },\n    {\n      \"texto\": \"<img>\",\n      \"es_correcta\": false\n    }\n  ]\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.id_pregunta",
+          "action": "setto",
+          "value": "{{idPregunta1}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-11",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "11 - Crear pregunta 2 (con sus 4 opciones)",
+      "url": "{{baseUrl}}/api/cuestionarios/{{idCuestionario}}/preguntas",
+      "method": "POST",
+      "sortNum": 110000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"enunciado\": \"¿Qué propiedad CSS cambia el color del texto?\",\n  \"puntaje\": 1,\n  \"opciones\": [\n    {\n      \"texto\": \"background\",\n      \"es_correcta\": false\n    },\n    {\n      \"texto\": \"color\",\n      \"es_correcta\": true\n    },\n    {\n      \"texto\": \"font-size\",\n      \"es_correcta\": false\n    },\n    {\n      \"texto\": \"margin\",\n      \"es_correcta\": false\n    }\n  ]\n}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.id_pregunta",
+          "action": "setto",
+          "value": "{{idPregunta2}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-12",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "12 - Editar una pregunta (y sus opciones)",
+      "url": "{{baseUrl}}/api/preguntas/{{idPregunta2}}",
+      "method": "PUT",
+      "sortNum": 120000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"enunciado\": \"¿Qué propiedad CSS cambia el color del texto de un elemento?\",\n  \"puntaje\": 1,\n  \"opciones\": [\n    {\n      \"texto\": \"background\",\n      \"es_correcta\": false\n    },\n    {\n      \"texto\": \"color\",\n      \"es_correcta\": true\n    },\n    {\n      \"texto\": \"font-size\",\n      \"es_correcta\": false\n    },\n    {\n      \"texto\": \"margin\",\n      \"es_correcta\": false\n    }\n  ]\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "req-13",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "13 - Publicar cuestionario",
+      "url": "{{baseUrl}}/api/cuestionarios/{{idCuestionario}}/publicar",
+      "method": "POST",
+      "sortNum": 130000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-14",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "14 - Evaluaciones disponibles (estudiante)",
+      "url": "{{baseUrl}}/api/evaluaciones/disponibles",
+      "method": "GET",
+      "sortNum": 140000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-15",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "15 - Iniciar intento",
+      "url": "{{baseUrl}}/api/evaluaciones/{{idCuestionario}}/iniciar",
+      "method": "POST",
+      "sortNum": 150000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.id_intento",
+          "action": "setto",
+          "value": "{{idIntento}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-16",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "16 - Ver el intento en curso",
+      "url": "{{baseUrl}}/api/intentos/{{idIntento}}",
+      "method": "GET",
+      "sortNum": 160000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.preguntas[0].id_pregunta",
+          "action": "setto",
+          "value": "{{idPreg1}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "json.preguntas[0].opciones[0].id_opcion",
+          "action": "setto",
+          "value": "{{idOpcion1}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "json.preguntas[1].id_pregunta",
+          "action": "setto",
+          "value": "{{idPreg2}}"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "json.preguntas[1].opciones[0].id_opcion",
+          "action": "setto",
+          "value": "{{idOpcion2}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-17",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "17 - Guardar respuesta 1",
+      "url": "{{baseUrl}}/api/intentos/{{idIntento}}/respuestas",
+      "method": "PUT",
+      "sortNum": 170000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"id_pregunta\": {{idPreg1}},\n  \"id_opcion\": {{idOpcion1}}\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "req-18",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "18 - Guardar respuesta 2 (incorrecta a propósito)",
+      "url": "{{baseUrl}}/api/intentos/{{idIntento}}/respuestas",
+      "method": "PUT",
+      "sortNum": 180000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"id_pregunta\": {{idPreg2}},\n  \"id_opcion\": {{idOpcion2}}\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "req-19",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "19 - Entregar y corregir",
+      "url": "{{baseUrl}}/api/intentos/{{idIntento}}/entregar",
+      "method": "POST",
+      "sortNum": 190000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-20",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "20 - Entregar por segunda vez (rechazado)",
+      "url": "{{baseUrl}}/api/intentos/{{idIntento}}/entregar",
+      "method": "POST",
+      "sortNum": 200000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-21",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "21 - Mis calificaciones",
+      "url": "{{baseUrl}}/api/mis-calificaciones",
+      "method": "GET",
+      "sortNum": 210000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-22",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "22 - Detalle del intento corregido",
+      "url": "{{baseUrl}}/api/intentos/{{idIntento}}",
+      "method": "GET",
+      "sortNum": 220000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-23",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "23 - Resultados del cuestionario (docente)",
+      "url": "{{baseUrl}}/api/resultados/{{idCuestionario}}",
+      "method": "GET",
+      "sortNum": 230000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.calificaciones[0].id_calificacion",
+          "action": "setto",
+          "value": "{{idCalificacion}}"
+        }
+      ]
+    },
+    {
+      "_id": "req-24",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "24 - Resultados del cuestionario (estudiante, rechazado)",
+      "url": "{{baseUrl}}/api/resultados/{{idCuestionario}}",
+      "method": "GET",
+      "sortNum": 240000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenEstudiante}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-25",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "25 - Ajustar una nota (docente)",
+      "url": "{{baseUrl}}/api/calificaciones/{{idCalificacion}}",
+      "method": "PUT",
+      "sortNum": 250000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"nota\": 7,\n  \"observacion\": \"Se sumó medio punto por el desarrollo de la pregunta 2\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "req-26",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "26 - Auditoría de cambios de notas (administrador)",
+      "url": "{{baseUrl}}/api/auditoria",
+      "method": "GET",
+      "sortNum": 260000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenAdmin}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "req-27",
+      "colId": "aula-evaluaciones-t7",
+      "containerId": "",
+      "name": "27 - Cerrar cuestionario",
+      "url": "{{baseUrl}}/api/cuestionarios/{{idCuestionario}}/cerrar",
+      "method": "POST",
+      "sortNum": 270000,
+      "created": "2026-11-29T12:00:00.000Z",
+      "modified": "2026-11-29T12:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{tokenDocente}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    }
+  ]
+}

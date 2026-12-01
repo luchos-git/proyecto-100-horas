@@ -1,0 +1,200 @@
+import { Router } from 'express';
+import pool, { transaccion } from '../config/conexion.js';
+import { ErrorHttp, id, texto } from '../config/utiles.js';
+import { conCursos, CONDICION_MATERIA_ESTUDIANTE, TIPOS_MATERIA } from '../services/acceso.js';
+import { soloRoles } from '../middleware/permisos.js';
+
+const router = Router();
+
+// Comprueba que todos los ids sean de docentes activos.
+const validarDocentes = async (conexion, lista) => {
+  if (lista === undefined) return undefined;
+  if (!Array.isArray(lista)) throw new ErrorHttp(400, 'La lista de docentes no es válida');
+  const ids = [...new Set(lista.map((d) => id(d, 'docente')))];
+  if (ids.length) {
+    const [ok] = await conexion.query("SELECT id_usuario FROM usuarios WHERE rol = 'docente' AND activo = 1 AND id_usuario IN (?)", [ids]);
+    if (ok.length !== ids.length) throw new ErrorHttp(400, 'Alguno de los docentes elegidos no existe o está desactivado');
+  }
+  return ids;
+};
+
+const guardarDocentes = async (conexion, idMateria, ids) => {
+  if (ids === undefined) return;
+  await conexion.query('DELETE FROM docentes_materias WHERE id_materia = ?', [idMateria]);
+  if (ids.length) await conexion.query('INSERT INTO docentes_materias (id_docente, id_materia) VALUES ?', [ids.map((d) => [d, idMateria])]);
+};
+
+const ORDEN_TIPO = { taller: 0, curricular: 1, practicas: 2 };
+// Orden de las listas: por curso (las generales al final), después por tipo, área y nombre.
+const ordenar = (a, b) => {
+  const ca = a.cursos[0];
+  const cb = b.cursos[0];
+  if (!ca !== !cb) return ca ? -1 : 1;
+  if (ca && cb) {
+    const d = ca.anio - cb.anio || ca.especialidad.localeCompare(cb.especialidad, 'es') || ca.division.localeCompare(cb.division, 'es', { numeric: true });
+    if (d) return d;
+  }
+  return ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] || (a.especialidad ?? '~').localeCompare(b.especialidad ?? '~', 'es') || a.nombre.localeCompare(b.nombre, 'es');
+};
+
+// GET /api/materias?curso=ID&tipo=taller: cada rol ve lo que le corresponde.
+//  - administrador: todas, con sus docentes. - docente: las que dicta. - estudiante: las de su curso y las generales.
+//  - preceptor: las de sus cursos.
+router.get('/', async (req, res) => {
+  const { rol, id_usuario, id_curso } = req.usuario;
+  const condiciones = [];
+  const valores = [];
+  let desde = 'FROM materias m';
+  // Para el docente, la cantidad de cuestionarios cuenta solo los suyos (el primer ? va en la subconsulta).
+  const filtroDocente = rol === 'docente' ? 'AND q.id_docente = ?' : '';
+  if (rol === 'docente') {
+    valores.push(id_usuario, id_usuario);
+    desde += ' INNER JOIN docentes_materias dm ON dm.id_materia = m.id_materia AND dm.id_docente = ?';
+    condiciones.push('m.activa = 1');
+  } else if (rol === 'estudiante') {
+    condiciones.push('m.activa = 1', CONDICION_MATERIA_ESTUDIANTE);
+    valores.push(id_curso);
+  } else if (rol === 'preceptor') {
+    condiciones.push('EXISTS (SELECT 1 FROM materias_cursos mc INNER JOIN preceptores_cursos pc ON pc.id_curso = mc.id_curso WHERE mc.id_materia = m.id_materia AND pc.id_preceptor = ?)');
+    valores.push(id_usuario);
+  } else if (req.query.activa === '1') {
+    condiciones.push('m.activa = 1');
+  }
+  if (req.query.curso) {
+    condiciones.push('EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = ?)');
+    valores.push(id(req.query.curso, 'curso'));
+  }
+  if (req.query.tipo) { condiciones.push('m.tipo = ?'); valores.push(leerTipo(req.query.tipo)); }
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+  const [materias] = await pool.query(
+    `SELECT m.id_materia, m.nombre, m.descripcion, m.activa, m.especialidad, m.tipo,
+            (SELECT COUNT(*) FROM cuestionarios q WHERE q.id_materia = m.id_materia ${filtroDocente}) AS cuestionarios,
+            (SELECT COUNT(*) FROM tareas t WHERE t.id_materia = m.id_materia) AS tareas
+     ${desde} ${where}`,
+    valores
+  );
+  await conCursos(pool, materias);
+  materias.sort(ordenar);
+  if (rol === 'administrador') {
+    const [docentes] = await pool.query(
+      `SELECT dm.id_materia, u.id_usuario, u.nombre, u.apellido
+       FROM docentes_materias dm INNER JOIN usuarios u ON u.id_usuario = dm.id_docente
+       ORDER BY u.apellido, u.nombre`
+    );
+    for (const m of materias) m.docentes = docentes.filter((d) => d.id_materia === m.id_materia);
+  }
+  res.json(materias);
+});
+
+// Especialidad de la materia (ADO, IPP, Programación...; vacía = formación general).
+// Acepta también "area", el nombre que tenía antes. Si no viene ninguno, deja la que tenía.
+const leerEspecialidad = (body, actual) => {
+  const valor = body.especialidad !== undefined ? body.especialidad : body.area;
+  if (valor === undefined) return actual;
+  return texto(valor, 'La especialidad', { max: 60, opcional: true });
+};
+
+const leerTipo = (valor) => {
+  if (!Object.hasOwn(TIPOS_MATERIA, valor)) throw new ErrorHttp(400, 'El tipo de materia tiene que ser taller, curricular o prácticas profesionalizantes');
+  return valor;
+};
+
+// Lee las burbujas de la materia. Acepta { cursos: [1, 2] } (en conjunto), { cursos: [] } (general)
+// o el formato anterior { id_curso: 1 | null }. Si no viene ninguno, deja los que tenía.
+const leerCursos = async (conexion, body, actuales) => {
+  let lista;
+  if (body.cursos !== undefined) {
+    if (!Array.isArray(body.cursos)) throw new ErrorHttp(400, 'La lista de cursos no es válida');
+    lista = body.cursos;
+  } else if (body.id_curso !== undefined) {
+    lista = body.id_curso === null || body.id_curso === '' ? [] : [body.id_curso];
+  } else {
+    return actuales;
+  }
+  const ids = [...new Set(lista.map((c) => id(c, 'curso')))];
+  if (ids.length) {
+    const [ok] = await conexion.query('SELECT id_curso FROM cursos WHERE id_curso IN (?)', [ids]);
+    if (ok.length !== ids.length) throw new ErrorHttp(400, 'Alguno de los cursos elegidos no existe');
+  }
+  return ids;
+};
+
+// No puede haber dos materias con el mismo nombre en la misma burbuja (ni dos generales con el mismo nombre).
+// Se revisa acá porque una clave única no puede abarcar la tabla materias_cursos.
+const exigirNombreLibre = async (conexion, nombre, idsCursos, idMateria = 0) => {
+  const [otras] = await conexion.query('SELECT id_materia FROM materias WHERE nombre = ? AND id_materia <> ? FOR UPDATE', [nombre, idMateria]);
+  if (!otras.length) return;
+  await conCursos(conexion, otras);
+  for (const o of otras) {
+    if (!idsCursos.length && !o.ids_cursos.length) throw new ErrorHttp(409, 'Ya existe una materia general con ese nombre');
+    const repetido = o.cursos.find((c) => idsCursos.includes(c.id_curso));
+    if (repetido) throw new ErrorHttp(409, `Ya existe una materia con ese nombre en ${repetido.nombre}`);
+  }
+};
+
+const guardarCursos = async (conexion, idMateria, ids) => {
+  await conexion.query('DELETE FROM materias_cursos WHERE id_materia = ?', [idMateria]);
+  if (ids.length) await conexion.query('INSERT INTO materias_cursos (id_materia, id_curso) VALUES ?', [ids.map((c) => [idMateria, c])]);
+};
+
+const devolverMateria = async (idMateria) => {
+  const [[m]] = await pool.query('SELECT * FROM materias WHERE id_materia = ?', [idMateria]);
+  await conCursos(pool, [m]);
+  return m;
+};
+
+router.post('/', soloRoles('administrador'), async (req, res) => {
+  const nombre = texto(req.body.nombre, 'El nombre de la materia', { max: 100 });
+  const descripcion = texto(req.body.descripcion, 'La descripción', { max: 255, opcional: true });
+  const especialidad = leerEspecialidad(req.body, null);
+  const tipo = req.body.tipo === undefined || req.body.tipo === '' ? 'curricular' : leerTipo(req.body.tipo);
+  const creada = await transaccion(async (conexion) => {
+    const docentes = await validarDocentes(conexion, req.body.docentes);
+    const cursos = await leerCursos(conexion, req.body, []);
+    await exigirNombreLibre(conexion, nombre, cursos);
+    const [r] = await conexion.query('INSERT INTO materias (nombre, descripcion, especialidad, tipo) VALUES (?, ?, ?, ?)', [nombre, descripcion, especialidad, tipo]);
+    await guardarCursos(conexion, r.insertId, cursos);
+    await guardarDocentes(conexion, r.insertId, docentes);
+    return r.insertId;
+  });
+  res.status(201).json(await devolverMateria(creada));
+});
+
+router.put('/:id', soloRoles('administrador'), async (req, res) => {
+  const idMateria = id(req.params.id);
+  await transaccion(async (conexion) => {
+    const [[actual]] = await conexion.query('SELECT * FROM materias WHERE id_materia = ? FOR UPDATE', [idMateria]);
+    if (!actual) throw new ErrorHttp(404, 'La materia no existe');
+    await conCursos(conexion, [actual]);
+    const nombre = texto(req.body.nombre ?? actual.nombre, 'El nombre de la materia', { max: 100 });
+    const descripcion = req.body.descripcion === undefined ? actual.descripcion : texto(req.body.descripcion, 'La descripción', { max: 255, opcional: true });
+    const especialidad = leerEspecialidad(req.body, actual.especialidad);
+    const tipo = req.body.tipo === undefined ? actual.tipo : leerTipo(req.body.tipo);
+    const activa = req.body.activa === undefined ? actual.activa : (req.body.activa ? 1 : 0);
+    const docentes = await validarDocentes(conexion, req.body.docentes);
+    const cursos = await leerCursos(conexion, req.body, actual.ids_cursos);
+    await exigirNombreLibre(conexion, nombre, cursos, idMateria);
+    await conexion.query('UPDATE materias SET nombre = ?, descripcion = ?, activa = ?, especialidad = ?, tipo = ? WHERE id_materia = ?', [nombre, descripcion, activa, especialidad, tipo, idMateria]);
+    await guardarCursos(conexion, idMateria, cursos);
+    await guardarDocentes(conexion, idMateria, docentes);
+  });
+  res.json(await devolverMateria(idMateria));
+});
+
+// DELETE: solo si la materia no tiene cuestionarios. Si los tiene, hay que desactivarla (PUT activa=0).
+router.delete('/:id', soloRoles('administrador'), async (req, res) => {
+  const idMateria = id(req.params.id);
+  const [[{ total }]] = await pool.query('SELECT COUNT(*) AS total FROM cuestionarios WHERE id_materia = ?', [idMateria]);
+  if (total) throw new ErrorHttp(409, 'La materia tiene cuestionarios: en lugar de borrarla, desactivala');
+  let r;
+  try {
+    [r] = await pool.query('DELETE FROM materias WHERE id_materia = ?', [idMateria]);
+  } catch (error) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2') throw new ErrorHttp(409, 'La materia tiene tareas, notas o asistencia: en lugar de borrarla, desactivala');
+    throw error;
+  }
+  if (!r.affectedRows) throw new ErrorHttp(404, 'La materia no existe');
+  res.json({ mensaje: 'Materia eliminada' });
+});
+
+export default router;

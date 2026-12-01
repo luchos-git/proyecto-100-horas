@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel del docente · Aula de Evaluaciones</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/formularios.css">
+  <link rel="stylesheet" href="css/paneles.css">
+</head>
+<body data-pagina="docente">
+  <header id="cabecera"></header>
+  <main class="contenedor">
+    <section id="vista-lista">
+      <h1 style="margin-bottom:14px">Panel del docente</h1>
+      <div class="tabs" role="tablist">
+        <button class="tab-boton" data-tab="cuestionarios" role="tab">Cuestionarios</button>
+        <button class="tab-boton" data-tab="tareas" role="tab">Tareas</button>
+        <button class="tab-boton" data-tab="planilla" role="tab">Planilla de notas</button>
+        <button class="tab-boton" data-tab="asistencia" role="tab">Asistencia</button>
+        <button class="tab-boton" data-tab="materias" role="tab">Mis materias</button>
+      </div>
+      <section data-panel="cuestionarios">
+        <div class="encabezado-panel">
+          <div class="filtros" style="margin:0;flex:1">
+            <div class="campo"><label for="filtro-materia">Materia</label><select id="filtro-materia"><option value="">Todas</option></select></div>
+            <div class="campo"><label for="filtro-estado">Estado</label><select id="filtro-estado"><option value="">Todos</option><option value="borrador">Borrador</option><option value="publicado">Publicado</option><option value="cerrado">Cerrado</option></select></div>
+          </div>
+          <button class="btn" id="b-nuevo-cuestionario">+ Nuevo cuestionario</button>
+        </div>
+        <div id="lista-cuestionarios" class="grilla"></div>
+      </section>
+      <section data-panel="tareas" hidden>
+        <div class="encabezado-panel">
+          <div class="filtros" style="margin:0;flex:1">
+            <div class="campo"><label for="t-filtro-materia">Materia</label><select id="t-filtro-materia"><option value="">Todas</option></select></div>
+          </div>
+          <button class="btn" id="b-nueva-tarea">+ Nueva tarea</button>
+        </div>
+        <div id="lista-tareas" class="grilla"></div>
+      </section>
+      <section data-panel="planilla" hidden>
+        <div class="filtros"><div class="campo"><label for="p-materia">Materia</label><select id="p-materia"></select></div></div>
+        <div class="tarjeta" id="planilla-docente"></div>
+      </section>
+      <section data-panel="asistencia" hidden>
+        <div class="filtros">
+          <div class="campo"><label for="a-materia">Materia</label><select id="a-materia"></select></div>
+          <div class="campo"><label for="a-vista">Ver</label><select id="a-vista"><option value="dia">Planilla del día</option><option value="resumen">Resumen por estudiante</option></select></div>
+        </div>
+        <div class="tarjeta" id="asistencia-docente"></div>
+      </section>
+      <section data-panel="materias" hidden><div id="lista-materias" class="grilla"></div></section>
+    </section>
+    <section id="vista-editor" hidden></section>
+    <section id="vista-tarea" hidden></section>
+  </main>
+  <footer>
+    <p>Aula de Evaluaciones · Escuela Técnica N.º 7 José Hernández</p>
+    <p>Proyecto de la orientación Programación</p>
+  </footer>
+  <script src="js/mostrarMensaje.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/modulos.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/selectorFechas.js"></script>
+  <script src="js/planilla.js"></script>
+  <script src="js/asistencia.js"></script>
+  <script src="js/tareas.js"></script>
+  <script src="js/cuestionarios.js"></script>
+  <script src="js/eventos.js"></script>
+</body>
+</html>

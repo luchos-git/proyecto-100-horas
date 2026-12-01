@@ -1,0 +1,30 @@
+{
+  "_id": "env-aula-t7",
+  "name": "Aula de Evaluaciones (local)",
+  "default": true,
+  "sortNum": 10000,
+  "created": "2026-11-29T12:00:00.000Z",
+  "modified": "2026-11-29T12:00:00.000Z",
+  "data": [
+    {
+      "name": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "name": "adminEmail",
+      "value": "admin@prueba.tecnica7.local"
+    },
+    {
+      "name": "adminPassword",
+      "value": "Prueba1234"
+    },
+    {
+      "name": "docenteEmail",
+      "value": "docente@prueba.tecnica7.local"
+    },
+    {
+      "name": "docentePassword",
+      "value": "Prueba1234"
+    }
+  ]
+}

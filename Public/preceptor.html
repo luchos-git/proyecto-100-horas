@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preceptoría · Aula de Evaluaciones</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/formularios.css">
+  <link rel="stylesheet" href="css/paneles.css">
+</head>
+<body data-pagina="preceptor">
+  <header id="cabecera"></header>
+  <main class="contenedor">
+    <h1 style="margin-bottom:6px">Preceptoría</h1>
+    <p class="meta" style="margin-bottom:12px">Elegí el curso:</p>
+    <div class="botones-materia" id="botones-curso" role="group" aria-label="Cursos"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab-boton" data-tab="asistencia" role="tab">Asistencia del día</button>
+      <button class="tab-boton" data-tab="resumen" role="tab">Resumen de asistencia</button>
+      <button class="tab-boton" data-tab="notas" role="tab">Notas del curso</button>
+    </div>
+    <section data-panel="asistencia"><div class="tarjeta" id="p-asistencia"></div></section>
+    <section data-panel="resumen" hidden><div class="tarjeta" id="p-resumen"></div></section>
+    <section data-panel="notas" hidden>
+      <div class="tarjeta" id="p-boletin"></div>
+      <div class="filtros"><div class="campo"><label for="p-materia">Ver la planilla completa de</label><select id="p-materia"></select></div></div>
+      <div class="tarjeta" id="p-planilla"></div>
+    </section>
+  </main>
+  <footer>
+    <p>Aula de Evaluaciones · Escuela Técnica N.º 7 José Hernández</p>
+    <p>Proyecto de la orientación Programación</p>
+  </footer>
+  <script src="js/mostrarMensaje.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/modulos.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/planilla.js"></script>
+  <script src="js/asistencia.js"></script>
+  <script src="js/preceptor.js"></script>
+  <script src="js/eventos.js"></script>
+</body>
+</html>

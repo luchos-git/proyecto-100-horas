@@ -1,0 +1,111 @@
+@startuml casos_de_uso
+left to right direction
+skinparam shadowing false
+skinparam dpi 110
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+skinparam usecaseBackgroundColor #E7F0FA
+skinparam usecaseBorderColor #1F5A9B
+
+actor "Estudiante" as EST
+actor "Docente" as DOC
+actor "Administrador" as ADM
+actor "Preceptor/a" as PRE
+
+rectangle "Aula de Evaluaciones – Técnica 7 José Hernández" {
+  package "Cuenta" {
+    usecase "CU1\nRegistrarse" as CU1
+    usecase "CU2\nIniciar sesión" as CU2
+    usecase "CU3\nCerrar sesión" as CU3
+    usecase "CU18\nCambiar mi contraseña" as CU18
+  }
+  package "Estudiante" {
+    usecase "CU4\nConsultar evaluaciones\ndisponibles" as CU4
+    usecase "CU5\nRendir una evaluación" as CU5
+    usecase "CU6\nEntregar el examen" as CU6
+    usecase "CU7\nCorregir automáticamente" as CU7
+    usecase "CU8\nConsultar mis calificaciones" as CU8
+    usecase "CU21\nElegir materia\n(un botón por materia)" as CU21
+    usecase "CU22\nEntregar una tarea\n(texto y/o enlace)" as CU22
+    usecase "CU23\nRecibir y leer avisos" as CU23
+  }
+  package "Docente" {
+    usecase "CU9\nCrear y editar cuestionarios" as CU9
+    usecase "CU10\nGestionar preguntas\ny opciones" as CU10
+    usecase "CU11\nPublicar / cerrar\ncuestionario" as CU11
+    usecase "CU12\nConsultar resultados" as CU12
+    usecase "CU13\nAjustar una nota" as CU13
+    usecase "CU24\nCrear y publicar tareas" as CU24
+    usecase "CU25\nCorregir o devolver\nuna entrega" as CU25
+    usecase "CU26\nCompletar la planilla\ny la nota final" as CU26
+    usecase "CU27\nTomar asistencia\nde su materia" as CU27
+  }
+  package "Preceptoría" {
+    usecase "CU28\nTomar asistencia diaria\ndel curso" as CU28
+    usecase "CU29\nConsultar notas finales\ny asistencia del curso" as CU29
+  }
+  package "Administrador" {
+    usecase "CU14\nGestionar usuarios" as CU14
+    usecase "CU15\nGestionar materias\ny docentes" as CU15
+    usecase "CU16\nConsultar cuestionarios\ny estadísticas generales" as CU16
+    usecase "CU17\nConsultar auditoría\nde notas" as CU17
+    usecase "CU19\nAprobar cuentas\npendientes" as CU19
+    usecase "CU20\nEliminar cuentas\nde prueba" as CU20
+    usecase "CU30\nGestionar cursos\ny preceptores" as CU30
+    usecase "CU31\nAsignar estudiantes a su curso\n(año, burbuja, especialidad)" as CU31
+    usecase "CU32\nAsignar materias\na cada docente" as CU32
+  }
+}
+
+EST --> CU1
+EST --> CU4
+EST --> CU5
+EST --> CU6
+EST --> CU8
+EST --> CU21
+EST --> CU22
+EST --> CU23
+DOC --> CU23
+DOC --> CU9
+DOC --> CU10
+DOC --> CU11
+DOC --> CU12
+DOC --> CU13
+DOC --> CU24
+DOC --> CU25
+DOC --> CU26
+DOC --> CU27
+PRE --> CU28
+PRE --> CU29
+PRE --> CU2
+PRE --> CU3
+PRE --> CU18
+PRE --> CU23
+ADM --> CU29
+ADM --> CU30
+ADM --> CU31
+ADM --> CU32
+ADM --> CU14
+ADM --> CU15
+ADM --> CU16
+ADM --> CU17
+ADM --> CU19
+ADM --> CU20
+EST --> CU18
+DOC --> CU18
+ADM --> CU18
+EST --> CU2
+DOC --> CU2
+ADM --> CU2
+EST --> CU3
+DOC --> CU3
+ADM --> CU3
+
+CU6 .> CU7 : <<include>>
+CU5 .> CU6 : <<extend>>
+CU10 .> CU9 : <<extend>>
+CU13 .> CU12 : <<extend>>
+CU19 .> CU14 : <<extend>>
+CU20 .> CU14 : <<extend>>
+CU25 .> CU24 : <<extend>>
+@enduml

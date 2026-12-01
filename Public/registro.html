@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta · Aula de Evaluaciones</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/formularios.css">
+  <link rel="stylesheet" href="css/paneles.css">
+</head>
+<body data-pagina="registro">
+  <header id="cabecera"></header>
+  <main class="contenedor">
+    <section class="tarjeta formulario-centrado">
+      <h1>Crear cuenta de estudiante</h1>
+      <p class="meta" style="margin-bottom:16px">Las cuentas de docentes las crea el administrador de la escuela.</p>
+      <form id="form-registro" method="post" action="registro.html" novalidate>
+        <div class="fila-campos">
+          <div class="campo"><label for="nombre">Nombre</label><input type="text" id="nombre" name="nombre" maxlength="80" autocomplete="given-name" required></div>
+          <div class="campo"><label for="apellido">Apellido</label><input type="text" id="apellido" name="apellido" maxlength="80" autocomplete="family-name" required></div>
+        </div>
+        <div class="campo"><label for="email">Correo electrónico</label><input type="email" id="email" name="email" maxlength="150" autocomplete="email" required></div>
+        <div class="campo"><label for="password">Contraseña</label><input type="password" id="password" name="password" autocomplete="new-password" required><small>Mínimo 8 caracteres, con al menos una letra y un número.</small></div>
+        <div class="campo"><label for="repetir">Repetir contraseña</label><input type="password" id="repetir" name="repetir" autocomplete="new-password" required></div>
+        <p class="error-form" id="error-registro" hidden style="margin:0 0 12px"></p>
+        <p class="aviso-info">Tu curso lo asigna la escuela.</p>
+        <button class="btn" type="submit">Crear cuenta</button>
+      </form>
+      <p class="meta" style="margin-top:14px;text-align:center">¿Ya tenés cuenta? <a href="login.html">Ingresá</a></p>
+    </section>
+  </main>
+  <footer>
+    <p>Aula de Evaluaciones · Escuela Técnica N.º 7 José Hernández</p>
+    <p>Proyecto de la orientación Programación</p>
+  </footer>
+  <script src="js/mostrarMensaje.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/modulos.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/eventos.js"></script>
+</body>
+</html>

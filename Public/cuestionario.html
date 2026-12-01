@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resolver evaluación · Aula de Evaluaciones</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/formularios.css">
+  <link rel="stylesheet" href="css/paneles.css">
+</head>
+<body data-pagina="cuestionario">
+  <header id="cabecera"></header>
+  <main class="contenedor">
+    <section id="quiz" hidden>
+      <div class="tarjeta">
+        <div class="quiz-cabecera">
+          <div><h1 id="q-titulo"></h1><p class="meta" id="q-meta"></p></div>
+          <div class="temporizador" id="q-reloj" hidden aria-label="Tiempo restante">--:--</div>
+        </div>
+        <p id="q-descripcion" class="meta" style="margin-top:8px"></p>
+        <div class="progreso" aria-hidden="true"><div id="q-barra" style="width:0"></div></div>
+        <p class="meta" id="q-progreso"></p>
+      </div>
+      <div class="tarjeta">
+        <p class="meta" id="q-numero"></p>
+        <p class="pregunta-enunciado" id="q-enunciado"></p>
+        <div id="q-imagen"></div>
+        <div id="q-opciones" role="radiogroup" aria-labelledby="q-enunciado"></div>
+        <button class="btn btn-sec btn-chico" id="b-limpiar" type="button">Borrar mi respuesta</button>
+        <p class="guardado" id="q-guardado" aria-live="polite"></p>
+        <div class="navegador" id="q-navegador" aria-label="Ir a una pregunta"></div>
+        <div class="barra-botones">
+          <button class="btn btn-sec" id="b-anterior" type="button">← Anterior</button>
+          <button class="btn btn-sec" id="b-siguiente" type="button">Siguiente →</button>
+          <button class="btn" id="b-entregar" type="button">Entregar examen</button>
+        </div>
+      </div>
+    </section>
+    <p class="cargando" id="q-cargando">Cargando la evaluación…</p>
+  </main>
+  <footer>
+    <p>Aula de Evaluaciones · Escuela Técnica N.º 7 José Hernández</p>
+    <p>Proyecto de la orientación Programación</p>
+  </footer>
+  <script src="js/mostrarMensaje.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/modulos.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/evaluaciones.js"></script>
+  <script src="js/eventos.js"></script>
+</body>
+</html>

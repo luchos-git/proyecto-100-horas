@@ -1,0 +1,30 @@
+@startuml secuencia_correccion
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+actor Estudiante
+participant "Navegador\n(JavaScript)" as N
+participant "Servidor\nExpress" as S
+database "MySQL" as DB
+
+Estudiante -> N : elige una opción
+N -> S : PUT /api/intentos/:id/respuestas
+S -> DB : valida opción↔pregunta↔cuestionario\nINSERT ... ON DUPLICATE KEY UPDATE
+S --> N : 200 (guardada)
+
+Estudiante -> N : "Entregar examen" + confirmación
+N -> S : POST /api/intentos/:id/entregar
+S -> DB : BEGIN
+S -> DB : SELECT intento ... FOR UPDATE
+alt el intento ya no está en curso
+  S -> DB : ROLLBACK
+  S --> N : 409 "ya fue entregado"
+else está en curso
+  S -> DB : UPDATE intentos SET estado='entregado'
+  S -> DB : CALL corregir_intento(id)
+  DB -> DB : suma puntajes de las opciones correctas\nnota = (obtenidos / totales) * 10\nINSERT calificaciones\nUPDATE intentos SET estado='corregido'
+  S -> DB : COMMIT
+  S --> N : 200 + calificación
+end
+N --> Estudiante : muestra la nota
+@enduml

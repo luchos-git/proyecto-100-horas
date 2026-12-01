@@ -1,0 +1,177 @@
+/* Pestañas de los paneles */
+.tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--borde); margin-bottom: 20px; overflow-x: auto; }
+.tab-boton { background: none; border: none; font: inherit; font-weight: 600; padding: 10px 16px; cursor: pointer; color: var(--suave); border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.tab-boton.activa { color: var(--primario-osc); border-bottom-color: var(--primario); }
+.encabezado-panel { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+
+/* Resumen con números */
+.resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.dato { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; text-align: center; box-shadow: var(--sombra); }
+.dato strong { display: block; font-size: 1.7rem; color: var(--primario-osc); }
+.dato span { font-size: .85rem; color: var(--suave); }
+
+/* Portada */
+.portada { text-align: center; padding: 38px 20px; }
+.portada h1 { font-size: 2rem; margin-bottom: 8px; }
+.portada p { max-width: 560px; margin: 8px auto 18px; color: var(--suave); }
+.portada .acciones { justify-content: center; }
+.pasos { margin-top: 20px; }
+.pasos .numero { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--acento); color: #fff; font-weight: 700; margin-bottom: 8px; }
+
+/* Preguntas en el editor del docente */
+.pregunta-item { border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; background: #fff; margin-bottom: 12px; }
+.pregunta-item ol { margin: 8px 0 0 22px; list-style: upper-alpha; }
+.pregunta-item li.correcta { color: var(--ok); font-weight: 700; }
+.pregunta-item li.correcta::after { content: "  ✓ correcta"; font-size: .8rem; }
+.problemas { background: var(--aviso-fondo); color: var(--aviso); border-radius: 9px; padding: 10px 14px 10px 30px; margin: 10px 0; }
+
+/* Resolver el cuestionario */
+.quiz-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.temporizador { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--primario-claro); color: var(--primario-osc); padding: 4px 14px; border-radius: 10px; }
+.temporizador.poco { background: var(--error-fondo); color: var(--error); }
+.progreso { height: 10px; background: #ece6d8; border-radius: 999px; overflow: hidden; margin: 14px 0 6px; }
+.progreso div { height: 100%; background: var(--primario); transition: width .2s; }
+.pregunta-enunciado { font-size: 1.15rem; font-weight: 600; margin: 8px 0 16px; white-space: pre-wrap; }
+.navegador { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+.navegador button { width: 38px; height: 38px; border-radius: 8px; border: 2px solid var(--borde); background: #fff; font-weight: 700; cursor: pointer; }
+.navegador button.respondida { background: var(--primario-claro); border-color: var(--primario); }
+.navegador button.actual { background: var(--primario); border-color: var(--primario); color: #fff; }
+.barra-botones { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.guardado { font-size: .85rem; color: var(--suave); min-height: 1.2em; }
+.guardado.error { color: var(--error); font-weight: 600; }
+
+/* Resultado de un intento */
+.nota-grande { text-align: center; padding: 22px; }
+.nota-grande .numero { font-size: 3.2rem; font-weight: 800; line-height: 1; }
+.nota-grande .numero.aprobado { color: var(--ok); }
+.nota-grande .numero.desaprobado { color: var(--error); }
+.aviso-info { background: var(--primario-claro); color: var(--primario-osc); border-radius: 9px; padding: 10px 14px; margin: 12px 0; }
+.revision-pregunta { margin-top: 16px; }
+
+/* ---------- Botones de materia / curso (estudiante y preceptor) ---------- */
+.botones-materia { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.boton-materia { font: inherit; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 16px; min-height: 48px; border: 2px solid var(--borde); border-radius: 12px; background: #fff; color: var(--texto); font-weight: 700; cursor: pointer; text-align: left; }
+.boton-materia small { font-weight: 500; color: var(--suave); font-size: .8rem; }
+.boton-materia:hover { border-color: var(--primario); background: var(--primario-claro); }
+.boton-materia.activa { border-color: var(--primario); background: var(--primario); color: #fff; }
+.boton-materia.activa small { color: #dbe8f7; }
+.boton-materia:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.titulo-materia { margin: 0 0 8px; color: var(--primario-osc); }
+.grilla-ancha { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.tarjeta-pendiente { border-left: 5px solid var(--acento); }
+.texto-alerta { color: var(--error); font-weight: 700; }
+.texto-largo { white-space: pre-wrap; overflow-wrap: anywhere; }
+.contenedor-angosto { max-width: 860px; }
+.nota-final { text-align: right; }
+.nota-final span { display: block; font-size: .8rem; color: var(--suave); }
+.nota-final strong { font-size: 1.6rem; }
+.nota-final.aprobado strong { color: var(--ok); }
+.nota-final.desaprobado strong { color: var(--error); }
+.fila-total td { font-weight: 700; border-top: 2px solid var(--borde); }
+.fila-destacada { background: #fff8e8; }
+
+/* ---------- Enlaces e imágenes adjuntas ---------- */
+.adjunto { margin: 10px 0; }
+.adjunto a { display: inline-block; margin-top: 6px; font-weight: 600; overflow-wrap: anywhere; }
+.imagen-enlace { display: block; max-width: 100%; max-height: 420px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
+.respuesta-estudiante { background: #fffdf9; border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; margin-top: 10px; }
+.correccion h2 { margin-bottom: 8px; }
+.comentario { border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.comentario.bien { background: var(--ok-fondo); color: #1d4f2f; }
+.comentario.mejorar { background: var(--aviso-fondo); color: #5c3b00; }
+
+/* ---------- Planilla de notas (tipo Excel) ---------- */
+.planilla table { border-collapse: separate; border-spacing: 0; }
+.planilla th, .planilla td { white-space: nowrap; }
+.planilla th { white-space: normal; min-width: 90px; max-width: 180px; }
+.planilla th.fija { min-width: 160px; }
+.planilla th { vertical-align: bottom; font-size: .85rem; }
+.planilla .fija { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 2px 0 0 var(--borde); }
+.planilla .auto, .muestra.auto { background: #f1efe9; }
+.muestra { padding: 0 6px; border-radius: 4px; }
+.planilla .final { background: var(--primario-claro); }
+.tipo-col { display: block; font-size: .7rem; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .02em; }
+.acciones-col { display: inline-flex; gap: 2px; margin-left: 4px; }
+.btn-icono { border: 0; background: transparent; cursor: pointer; font-size: .95rem; padding: 2px 4px; border-radius: 6px; }
+.btn-icono:hover { background: var(--primario-claro); }
+.planilla input.celda-nota { width: 76px; text-align: right; padding: 6px 8px; }
+.planilla input.celda-comentario { width: 180px; padding: 6px 8px; }
+.celda-ok { border-color: #4c9a64 !important; background: var(--ok-fondo) !important; }
+.celda-error { border-color: var(--error) !important; background: var(--error-fondo) !important; }
+
+/* ---------- Asistencia ---------- */
+.selector-dia { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dia-actual { flex: 1; min-width: 200px; text-align: center; }
+.dia-actual strong { font-size: 1.15rem; display: inline-block; }
+.dia-actual strong::first-letter { text-transform: uppercase; }
+.dia-actual small { display: block; color: var(--suave); }
+.lista-asistencia { list-style: none; padding: 0; margin: 0; }
+.lista-asistencia li { display: grid; grid-template-columns: minmax(160px, 1fr) auto minmax(140px, 220px); gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+.botones-estado { display: inline-flex; gap: 4px; }
+.botones-estado label { cursor: pointer; }
+.botones-estado input { position: absolute; opacity: 0; pointer-events: none; }
+.botones-estado label > span { display: inline-block; min-width: 44px; min-height: 40px; padding: 9px 10px; border: 2px solid var(--borde); border-radius: 9px; text-align: center; font-weight: 700; background: #fff; }
+.botones-estado input:focus-visible + span { outline: 3px solid var(--acento); outline-offset: 2px; }
+.estado-presente input:checked + span { background: var(--ok-fondo); border-color: #4c9a64; color: var(--ok); }
+.estado-ausente input:checked + span { background: var(--error-fondo); border-color: #d9726a; color: var(--error); }
+.estado-tarde input:checked + span { background: var(--aviso-fondo); border-color: #d9a441; color: var(--aviso); }
+.estado-justificado input:checked + span { background: var(--primario-claro); border-color: var(--primario); color: var(--primario-osc); }
+.texto-estado { font-weight: 500; }
+.etiqueta-presente { background: var(--ok-fondo); color: var(--ok); }
+.etiqueta-ausente { background: var(--error-fondo); color: var(--error); }
+.etiqueta-tarde { background: var(--aviso-fondo); color: var(--aviso); }
+.etiqueta-justificado { background: var(--primario-claro); color: var(--primario-osc); }
+@media (max-width: 720px) {
+  .lista-asistencia li { grid-template-columns: 1fr; }
+  .texto-estado { display: none; }
+}
+
+/* ---------- Avisos (campana) ---------- */
+.campana { position: relative; font-size: 1.15rem; border: 0; background: transparent; cursor: pointer; padding: 6px 8px; border-radius: 9px; }
+.campana:hover { background: var(--primario-claro); }
+.campana .contador { position: absolute; top: -2px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--error); color: #fff; font-size: .72rem; font-weight: 700; display: grid; place-items: center; }
+.panel-avisos { position: fixed; top: 64px; right: 12px; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; background: #fff; border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.16); z-index: 50; }
+.panel-avisos-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--borde); position: sticky; top: 0; background: #fff; }
+.panel-avisos ul { list-style: none; margin: 0; padding: 0; }
+.panel-avisos li button { width: 100%; text-align: left; font: inherit; border: 0; border-bottom: 1px solid var(--borde); background: #fff; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.panel-avisos li button:hover { background: var(--primario-claro); }
+.panel-avisos li.sin-leer button { background: #f3f8fd; font-weight: 600; }
+.panel-avisos li.sin-leer button::before { content: '●'; color: var(--primario); font-size: .7rem; }
+.panel-avisos small { color: var(--suave); font-weight: 400; }
+/* En el celular las pestañas bajan a otra línea en lugar de quedar escondidas a la derecha. */
+@media (max-width: 560px) {
+  .tabs { flex-wrap: wrap; overflow-x: visible; }
+  .botones-materia .boton-materia { flex: 1 1 140px; }
+}
+
+/* ---------- Tipo de materia ---------- */
+.etiqueta-tipo-taller { background: #fdecd8; color: #7a4100; }
+.etiqueta-tipo-curricular { background: var(--primario-claro); color: var(--primario-osc); }
+.etiqueta-tipo-practicas { background: #e6f2ea; color: #1d5233; }
+.etiqueta-conjunto { background: #efe8fb; color: #4a2f7c; }
+.grupo-tipo { margin: 14px 0 6px; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+
+/* ---------- Asignaciones (administrador) ---------- */
+.pendientes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.pendiente { font: inherit; font-size: .9rem; font-weight: 600; border: 1px solid #f0c98a; background: var(--aviso-fondo); color: var(--aviso); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.pendiente:hover { border-color: var(--aviso); }
+.pendiente.listo { background: var(--ok-fondo); color: var(--ok); border-color: #b5dcc0; cursor: default; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.subtab { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--borde); background: #fff; color: var(--texto); cursor: pointer; }
+.subtab.activa { background: var(--primario); border-color: var(--primario); color: #fff; }
+.subtab:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.barra-asignar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; background: var(--primario-claro); border: 1px solid #c9dbf0; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.barra-asignar .campo { margin: 0; min-width: 110px; }
+.barra-asignar .resuelto { flex-basis: 100%; font-size: .9rem; color: var(--primario-osc); }
+.barra-asignar .acciones-barra { display: flex; gap: 8px; flex-wrap: wrap; }
+.grupo-checks { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+.grupo-checks h3 { font-size: .95rem; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grupo-checks .casilla { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.casilla .otros { font-size: .8rem; color: var(--suave); font-weight: 400; }
+.btn-enlace { background: none; border: none; color: var(--primario); font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; padding: 0; }
+.alcance-opciones { display: grid; gap: 6px; margin-bottom: 8px; }
+.alcance-detalle { margin: 6px 0 4px 26px; }
+td.col-check, th.col-check { width: 36px; text-align: center; }
+td.col-check input, th.col-check input { width: 20px; height: 20px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.botones-materia .grupo-tipo { flex-basis: 100%; margin: 6px 0 0; }
