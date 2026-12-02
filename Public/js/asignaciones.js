@@ -1,5 +1,5 @@
 // asignaciones.js: apartado "Asignaciones" del administrador.
-// Tres partes: estudiantes a su curso (año, burbuja y especialidad), docentes a sus materias y preceptores a sus cursos.
+// Tres partes: estudiantes a su curso (año, especialidad y división o burbuja), docentes a sus materias y preceptores a sus cursos.
 
 let subAsignacion = 'estudiantes';
 let estudiantesAsig = [];
@@ -58,8 +58,8 @@ const vistaEstudiantesAsig = async () => {
         ${activos.length ? `<div class="barra-asignar" id="as-e-barra">
             <strong id="as-e-cuenta" style="align-self:center">Ningún estudiante marcado</strong>
             <div class="campo"><label for="as-anio">Año</label><select id="as-anio"></select></div>
-            <div class="campo"><label for="as-div">Burbuja (división)</label><select id="as-div"></select></div>
-            <div class="campo"><label for="as-esp">Especialidad</label><select id="as-esp"></select></div>
+            <div class="campo" id="as-campo-esp"><label for="as-esp">Especialidad</label><select id="as-esp"></select></div>
+            <div class="campo"><label for="as-div" id="as-div-etiqueta">División</label><select id="as-div"></select></div>
             <div class="acciones-barra"><button type="button" class="btn" id="as-e-asignar" disabled>Asignar</button>
             <button type="button" class="btn btn-sec" id="as-e-quitar" disabled>Quitar curso</button></div>
             <p class="resuelto" id="as-e-resuelto"></p>
@@ -81,27 +81,33 @@ const vistaEstudiantesAsig = async () => {
     await cargarEstudiantesAsig();
 };
 
-// Año → burbuja → especialidad, mostrando solo combinaciones que existen (cada una es un curso).
+// Año → especialidad → división (1° a 3°, con letra) o burbuja (4° a 7°), mostrando solo combinaciones que existen.
 const prepararSelectorCurso = (activos) => {
     const sAnio = document.querySelector('#as-anio');
     const sDiv = document.querySelector('#as-div');
     const sEsp = document.querySelector('#as-esp');
     const unicos = (lista) => [...new Set(lista)];
     sAnio.innerHTML = unicos(activos.map((c) => c.anio)).sort((a, b) => a - b).map((a) => `<option value="${a}">${a}°</option>`).join('');
-    const llenarDiv = () => {
-        const divs = unicos(activos.filter((c) => c.anio === Number(sAnio.value)).map((c) => c.division)).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
-        sDiv.innerHTML = divs.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
-        llenarEsp();
-    };
     const llenarEsp = () => {
-        const esps = unicos(activos.filter((c) => c.anio === Number(sAnio.value) && c.division === sDiv.value).map((c) => c.especialidad)).sort();
-        sEsp.innerHTML = esps.map((e) => `<option value="${esc(e)}">${esc(e || 'Ciclo básico (sin especialidad)')}</option>`).join('');
+        const burbujas = Number(sAnio.value) >= 4;
+        const esps = unicos(activos.filter((c) => c.anio === Number(sAnio.value)).map((c) => c.especialidad)).sort((a, b) => a.localeCompare(b, 'es'));
+        sEsp.innerHTML = esps.map((e) => `<option value="${esc(e)}">${esc(e || 'Sin especialidad')}</option>`).join('');
+        // En el ciclo básico no hay especialidad: el campo se oculta.
+        document.querySelector('#as-campo-esp').hidden = !burbujas && esps.length === 1 && esps[0] === '';
+        document.querySelector('#as-div-etiqueta').textContent = burbujas ? 'Burbuja' : 'División';
+        llenarDiv();
+    };
+    const llenarDiv = () => {
+        const burbujas = Number(sAnio.value) >= 4;
+        const divs = unicos(activos.filter((c) => c.anio === Number(sAnio.value) && c.especialidad === sEsp.value).map((c) => c.division))
+            .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+        sDiv.innerHTML = divs.map((d) => `<option value="${esc(d)}">${esc(burbujas ? `Burbuja ${d}` : d)}</option>`).join('');
         mostrarCursoElegido();
     };
-    sAnio.addEventListener('change', llenarDiv);
-    sDiv.addEventListener('change', llenarEsp);
-    sEsp.addEventListener('change', mostrarCursoElegido);
-    llenarDiv();
+    sAnio.addEventListener('change', llenarEsp);
+    sEsp.addEventListener('change', llenarDiv);
+    sDiv.addEventListener('change', mostrarCursoElegido);
+    llenarEsp();
 };
 
 const cursoElegidoAsig = () => {

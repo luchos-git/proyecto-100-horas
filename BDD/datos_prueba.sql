@@ -1,7 +1,7 @@
 -- DATOS DE PRUEBA (opcional). Sirven para probar el sistema sin cargar todo a mano.
 -- NO los importes en la base real de la escuela: las cuentas usan una contraseña conocida.
 -- Todas las cuentas de prueba tienen la contraseña: Prueba1234
--- Cuentas: admin, docente, preceptor, estudiante1 y estudiante2 (7° 1ª), estudiante4 (7° 2ª), estudiante3 (6° 1ª)
+-- Cuentas: admin, docente, preceptor, estudiante1 y estudiante2 (7° burbuja 1), estudiante4 (7° burbuja 2), estudiante3 (6° burbuja 1)
 -- y estudiante5 (sin curso, para asignarlo) @prueba.tecnica7.local
 -- Se borran con: npm run limpiar-pruebas -- --confirmar
 --
@@ -13,14 +13,16 @@ USE `escuela_jose_hernandez`;
 SET @clave = '$2b$10$FW6lY96tl8tUQhQKmb/8huZT8OC47CMzPk.hhhRSK1cSvwY1WL7Ua';
 
 -- Cursos de prueba (la especialidad termina en "(prueba)" para que limpiar_pruebas.js los reconozca).
--- 7° tiene dos burbujas (1ª y 2ª) que comparten algunas clases "en conjunto".
+-- 7° tiene dos burbujas (1 y 2) que comparten algunas clases "en conjunto". (De 4° a 7° la división es el número de burbuja.)
+-- Si la base tenía los cursos de prueba viejos ("1ª"), se pasan al formato nuevo.
+UPDATE IGNORE cursos SET division = REPLACE(division, 'ª', '') WHERE especialidad = 'Programación (prueba)' AND division IN ('1ª', '2ª');
 INSERT IGNORE INTO cursos (anio, division, especialidad, turno) VALUES
- (7, '1ª', 'Programación (prueba)', 'Vespertino'),
- (7, '2ª', 'Programación (prueba)', 'Vespertino'),
- (6, '1ª', 'Programación (prueba)', 'Vespertino');
-SET @curso7  = (SELECT id_curso FROM cursos WHERE anio = 7 AND division = '1ª' AND especialidad = 'Programación (prueba)');
-SET @curso72 = (SELECT id_curso FROM cursos WHERE anio = 7 AND division = '2ª' AND especialidad = 'Programación (prueba)');
-SET @curso6  = (SELECT id_curso FROM cursos WHERE anio = 6 AND division = '1ª' AND especialidad = 'Programación (prueba)');
+ (7, '1', 'Programación (prueba)', 'Vespertino'),
+ (7, '2', 'Programación (prueba)', 'Vespertino'),
+ (6, '1', 'Programación (prueba)', 'Vespertino');
+SET @curso7  = (SELECT id_curso FROM cursos WHERE anio = 7 AND division = '1' AND especialidad = 'Programación (prueba)');
+SET @curso72 = (SELECT id_curso FROM cursos WHERE anio = 7 AND division = '2' AND especialidad = 'Programación (prueba)');
+SET @curso6  = (SELECT id_curso FROM cursos WHERE anio = 6 AND division = '1' AND especialidad = 'Programación (prueba)');
 
 -- estudiante5 queda sin curso a propósito: sirve para probar el apartado "Asignaciones" del administrador.
 INSERT IGNORE INTO usuarios (nombre, apellido, email, password_hash, rol, id_curso) VALUES
@@ -40,43 +42,70 @@ SET @preceptor = (SELECT id_usuario FROM usuarios WHERE email = 'preceptor@prueb
 
 INSERT IGNORE INTO preceptores_cursos (id_preceptor, id_curso) VALUES (@preceptor, @curso7), (@preceptor, @curso72), (@preceptor, @curso6);
 
--- Materias. Como no hay clave única por nombre, cada una se crea solo si todavía no está en ese curso:
--- si se creó, ROW_COUNT() vale 1 y se toma LAST_INSERT_ID(); si ya estaba, se busca por nombre y curso.
+-- Materias. No hay clave única por nombre (puede haber "Matemática" en cada curso), así que cada una
+-- se busca por nombre y curso. También se reusa una que haya quedado sin curso por una importación
+-- cortada a la mitad. No usa ROW_COUNT() ni LAST_INSERT_ID(): phpMyAdmin hace otras consultas entre
+-- sentencia y sentencia y esos valores se pierden.
 INSERT INTO materias (nombre, descripcion, especialidad, tipo)
 SELECT 'Bases de Datos (prueba)', 'Materia de ejemplo para probar el sistema', 'Programación', 'curricular' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Bases de Datos (prueba)' AND mc.id_curso = @curso7);
-SET @bd = IF(ROW_COUNT() > 0, LAST_INSERT_ID(),
-  (SELECT MIN(m.id_materia) FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Bases de Datos (prueba)' AND mc.id_curso = @curso7));
+WHERE NOT EXISTS (SELECT 1 FROM materias m WHERE m.nombre = 'Bases de Datos (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
+SET @bd = (SELECT MIN(m.id_materia) FROM materias m WHERE m.nombre = 'Bases de Datos (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
 INSERT IGNORE INTO materias_cursos (id_materia, id_curso) VALUES (@bd, @curso7);
 
 INSERT INTO materias (nombre, descripcion, especialidad, tipo)
 SELECT 'Programación (prueba)', 'Taller de ejemplo para probar el sistema', 'Programación', 'taller' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Programación (prueba)' AND mc.id_curso = @curso7);
-SET @prog = IF(ROW_COUNT() > 0, LAST_INSERT_ID(),
-  (SELECT MIN(m.id_materia) FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Programación (prueba)' AND mc.id_curso = @curso7));
+WHERE NOT EXISTS (SELECT 1 FROM materias m WHERE m.nombre = 'Programación (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
+SET @prog = (SELECT MIN(m.id_materia) FROM materias m WHERE m.nombre = 'Programación (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
 INSERT IGNORE INTO materias_cursos (id_materia, id_curso) VALUES (@prog, @curso7);
 
 INSERT INTO materias (nombre, descripcion, especialidad, tipo)
 SELECT 'Matemática (prueba)', 'Materia de ejemplo para probar el sistema', NULL, 'curricular' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Matemática (prueba)' AND mc.id_curso = @curso7);
-SET @mat7 = IF(ROW_COUNT() > 0, LAST_INSERT_ID(),
-  (SELECT MIN(m.id_materia) FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Matemática (prueba)' AND mc.id_curso = @curso7));
+WHERE NOT EXISTS (SELECT 1 FROM materias m WHERE m.nombre = 'Matemática (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
+SET @mat7 = (SELECT MIN(m.id_materia) FROM materias m WHERE m.nombre = 'Matemática (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
 INSERT IGNORE INTO materias_cursos (id_materia, id_curso) VALUES (@mat7, @curso7);
 
 INSERT INTO materias (nombre, descripcion, especialidad, tipo)
 SELECT 'Matemática (prueba)', 'Materia de ejemplo para probar el sistema', NULL, 'curricular' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Matemática (prueba)' AND mc.id_curso = @curso6);
-SET @mat6 = IF(ROW_COUNT() > 0, LAST_INSERT_ID(),
-  (SELECT MIN(m.id_materia) FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Matemática (prueba)' AND mc.id_curso = @curso6));
+WHERE NOT EXISTS (SELECT 1 FROM materias m WHERE m.nombre = 'Matemática (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso6)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
+SET @mat6 = (SELECT MIN(m.id_materia) FROM materias m WHERE m.nombre = 'Matemática (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso6)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
 INSERT IGNORE INTO materias_cursos (id_materia, id_curso) VALUES (@mat6, @curso6);
 
 -- Clase en conjunto: las dos burbujas de 7° juntas.
 INSERT INTO materias (nombre, descripcion, especialidad, tipo)
 SELECT 'Prácticas Profesionalizantes (prueba)', 'Clase en conjunto de las dos burbujas de 7°', 'Programación', 'practicas' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Prácticas Profesionalizantes (prueba)' AND mc.id_curso = @curso7);
-SET @pp = IF(ROW_COUNT() > 0, LAST_INSERT_ID(),
-  (SELECT MIN(m.id_materia) FROM materias m INNER JOIN materias_cursos mc ON mc.id_materia = m.id_materia WHERE m.nombre = 'Prácticas Profesionalizantes (prueba)' AND mc.id_curso = @curso7));
-INSERT IGNORE INTO materias_cursos (id_materia, id_curso) VALUES (@pp, @curso7), (@pp, @curso72);
+WHERE NOT EXISTS (SELECT 1 FROM materias m WHERE m.nombre = 'Prácticas Profesionalizantes (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
+SET @pp = (SELECT MIN(m.id_materia) FROM materias m WHERE m.nombre = 'Prácticas Profesionalizantes (prueba)' AND (
+  EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia AND mc.id_curso = @curso7)
+  OR NOT EXISTS (SELECT 1 FROM materias_cursos mc WHERE mc.id_materia = m.id_materia)));
+INSERT IGNORE INTO materias_cursos (id_materia, id_curso) VALUES (@pp, @curso7);
+INSERT IGNORE INTO materias_cursos (id_materia, id_curso) VALUES (@pp, @curso72);
+
+-- Materia de "todo el año": llega a todas las burbujas de 7° de esa especialidad, también a las que se creen después.
+INSERT INTO materias (nombre, descripcion, especialidad, tipo)
+SELECT 'Inglés técnico (prueba)', 'Todo 7° año', 'Programación (prueba)', 'curricular' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM materias m WHERE m.nombre = 'Inglés técnico (prueba)');
+SET @ingles = (SELECT MIN(id_materia) FROM materias WHERE nombre = 'Inglés técnico (prueba)');
+INSERT IGNORE INTO materias_anios (id_materia, anio) VALUES (@ingles, 7);
+INSERT IGNORE INTO materias_cursos (id_materia, id_curso)
+SELECT @ingles, id_curso FROM cursos WHERE anio = 7 AND especialidad = 'Programación (prueba)';
 
 -- Si la base venía de una versión anterior, el taller de prueba pasa a ser de tipo "taller"
 -- y Matemática queda como formación general (sin especialidad).
@@ -85,7 +114,7 @@ UPDATE materias SET especialidad = NULL WHERE id_materia IN (@mat7, @mat6) AND e
 UPDATE materias SET tipo = 'practicas' WHERE id_materia = @pp;
 UPDATE materias SET especialidad = 'Programación' WHERE id_materia IN (@bd, @prog, @pp) AND especialidad IS NULL;
 
-INSERT IGNORE INTO docentes_materias (id_docente, id_materia) VALUES (@docente, @bd), (@docente, @prog), (@docente, @mat7), (@docente, @mat6), (@docente, @pp);
+INSERT IGNORE INTO docentes_materias (id_docente, id_materia) VALUES (@docente, @bd), (@docente, @prog), (@docente, @mat7), (@docente, @mat6), (@docente, @pp), (@docente, @ingles);
 
 -- Un cuestionario publicado de 5 preguntas (solo si todavía no existe).
 INSERT INTO cuestionarios (id_materia, id_docente, titulo, descripcion, estado, duracion_minutos, intentos_permitidos)

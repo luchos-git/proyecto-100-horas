@@ -11,8 +11,9 @@ CREATE DATABASE IF NOT EXISTS `escuela_jose_hernandez`
 
 USE `escuela_jose_hernandez`;
 
--- Cursos de la escuela: año (1° a 7°), división o burbuja (1ª, 2ª...) y especialidad (ADO, IPP, Programación;
--- vacía en el ciclo básico). Cada combinación es un curso distinto: 7° 1ª Programación y 7° 2ª Programación.
+-- Cursos de la escuela: año (1° a 7°), división y especialidad (ADO, IPP, Programación; vacía en el ciclo básico).
+-- De 1° a 3° la división es una letra (1° A, 1° B). De 4° a 7° el año de cada especialidad se parte en burbujas
+-- y la división guarda su número (7° Programación · Burbuja 1 y Burbuja 2). Cada combinación es un curso distinto.
 CREATE TABLE IF NOT EXISTS `cursos` (
   `id_curso`     INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `anio`         TINYINT UNSIGNED NOT NULL,
@@ -45,7 +46,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
 
 -- Materias. El tipo marca su peso en la escuela técnica: curricular, taller o prácticas profesionalizantes.
 -- La especialidad (ADO, IPP, Programación...) dice a qué orientación pertenece; vacía = formación general.
--- Los cursos (burbujas) de cada materia van en materias_cursos.
+-- Los cursos de cada materia van en materias_cursos (y los años completos, en materias_anios).
 CREATE TABLE IF NOT EXISTS `materias` (
   `id_materia` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `nombre`     VARCHAR(100) NOT NULL,
@@ -57,10 +58,10 @@ CREATE TABLE IF NOT EXISTS `materias` (
   KEY `idx_materias_nombre` (`nombre`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;
 
--- Tabla auxiliar: en qué cursos (burbujas) se dicta cada materia (muchos a muchos).
---  - una fila: la materia es de esa burbuja (por ejemplo 7° 1ª);
---  - dos o más filas: clase "en conjunto" (por ejemplo 7° 1ª y 7° 2ª juntas);
---  - ninguna fila: materia general, la ven todos los estudiantes.
+-- Tabla auxiliar: en qué cursos se dicta cada materia (muchos a muchos).
+--  - una fila: la materia es de ese curso (por ejemplo 1° A o 7° Programación · Burbuja 1);
+--  - dos o más filas: clase "en conjunto" (por ejemplo las burbujas 1 y 2 de 7° juntas);
+--  - ninguna fila (y ninguna en materias_anios): materia general, la ven todos los estudiantes.
 -- Un curso con materias no se puede borrar (RESTRICT): hay que desactivarlo.
 CREATE TABLE IF NOT EXISTS `materias_cursos` (
   `id_materia` INT UNSIGNED NOT NULL,
@@ -69,6 +70,16 @@ CREATE TABLE IF NOT EXISTS `materias_cursos` (
   KEY `idx_mc_curso` (`id_curso`),
   CONSTRAINT `fk_mc_materia` FOREIGN KEY (`id_materia`) REFERENCES `materias` (`id_materia`) ON DELETE CASCADE,
   CONSTRAINT `fk_mc_curso` FOREIGN KEY (`id_curso`) REFERENCES `cursos` (`id_curso`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;
+
+-- Materias de "todo el año": llegan a todos los cursos y burbujas de ese año (si la materia tiene especialidad,
+-- solo a los de esa especialidad), también a los que se creen después. El sistema completa materias_cursos solo.
+CREATE TABLE IF NOT EXISTS `materias_anios` (
+  `id_materia` INT UNSIGNED NOT NULL,
+  `anio`       TINYINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_materia`, `anio`),
+  CONSTRAINT `fk_ma_materia` FOREIGN KEY (`id_materia`) REFERENCES `materias` (`id_materia`) ON DELETE CASCADE,
+  CONSTRAINT `ck_ma_anio` CHECK (`anio` BETWEEN 1 AND 7)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;
 
 -- Tabla auxiliar: qué cursos tiene a cargo cada preceptor (muchos a muchos).

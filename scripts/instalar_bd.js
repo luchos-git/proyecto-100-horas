@@ -148,6 +148,22 @@ const actualizarBaseExistente = async (conexion) => {
     await conexion.query('ALTER TABLE `materias` CHANGE COLUMN `area` `especialidad` VARCHAR(60) NULL');
     console.log('OK  actualización v5: el área de las materias pasó a llamarse especialidad');
   }
+
+  // v6: de 4° a 7° la división es el número de burbuja. Los cursos cargados como "1ª" pasan a "1"
+  // (si ya existe uno con ese número, se deja como estaba). La tabla materias_anios la crea el archivo de tablas.
+  const [cursosViejos] = await conexion.query("SELECT id_curso, division FROM `cursos` WHERE `anio` >= 4 AND `division` REGEXP '^[0-9]+[^0-9]+$'");
+  let v6 = 0;
+  for (const c of cursosViejos) {
+    const numero = String(Number(c.division.match(/^\d+/)[0]));
+    if (!/^[0-9]+\s*[ªºa°.]?$/i.test(c.division.trim())) continue;
+    try {
+      await conexion.query('UPDATE `cursos` SET `division` = ? WHERE `id_curso` = ?', [numero, c.id_curso]);
+      v6++;
+    } catch (error) {
+      if (error.code !== 'ER_DUP_ENTRY') throw error;
+    }
+  }
+  if (v6) console.log(`OK  actualización v6: ${v6} burbujas de 4° a 7° pasaron a escribirse con su número`);
 };
 
 let conexion;

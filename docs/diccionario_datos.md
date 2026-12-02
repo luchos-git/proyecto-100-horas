@@ -23,13 +23,13 @@ Todas las personas del sistema. El rol decide qué puede hacer.
 | Campo | Tipo | Restricciones | Descripción |
 |---|---|---|---|
 | id_materia | INT UNSIGNED | PK | |
-| nombre | VARCHAR(100) | NOT NULL, índice | Se puede repetir en otra burbuja, no en la misma (lo controla el servidor) |
+| nombre | VARCHAR(100) | NOT NULL, índice | Se puede repetir en otro curso, no en el mismo (lo controla el servidor) |
 | descripcion | VARCHAR(255) | NULL | |
 | especialidad | VARCHAR(60) | NULL | ADO, IPP, Programación… Vacía = formación general (Matemática, Lengua…). Hasta la v4 se llamaba `area` |
 | tipo | ENUM('taller','curricular','practicas') | default 'curricular' | Taller, materia curricular o prácticas profesionalizantes |
 | activa | TINYINT(1) | default 1 | Una materia con cuestionarios no se borra: se desactiva |
 
-Las burbujas (cursos) de cada materia están en `materias_cursos` (ver abajo).
+A quién llega cada materia está en `materias_anios` (todo el año) y `materias_cursos` (cursos concretos); ver abajo.
 
 ### cuestionarios
 | Campo | Tipo | Restricciones | Descripción |
@@ -106,13 +106,16 @@ Además tiene `UNIQUE (id_opcion, id_pregunta)`: es la clave a la que apunta `re
 Relación muchos a muchos entre docentes y materias. Hace falta para "consultar sus materias" y para que un docente solo pueda crear cuestionarios en materias que dicta. PK `(id_docente, id_materia)`.
 
 ### cursos
-Un curso es un **año** (1 a 7), una **burbuja o división** (1ª, 2ª…) y una **especialidad** (ADO, IPP, Programación; vacía en el ciclo básico). `UNIQUE (anio, division, especialidad)`. Por ejemplo, 7° 1ª Programación y 7° 2ª Programación son dos cursos. El estudiante tiene su curso en `usuarios.id_curso` y se lo asigna la dirección (apartado Asignaciones), no lo elige al registrarse.
+Un curso es un **año** (1 a 7), una **división** y una **especialidad** (ADO, IPP, Programación; vacía en el ciclo básico). `UNIQUE (anio, division, especialidad)`. De 1° a 3° la división es una **letra** (1° A, 1° B) y no hay especialidad; de 4° a 7° cada especialidad se parte en **burbujas** y `division` guarda su número (7° Programación · Burbuja 1 y Burbuja 2 son dos cursos). El servidor normaliza lo que se escribe ("a" → A, "1ª" o "Burbuja 1" → 1). El estudiante tiene su curso en `usuarios.id_curso` y se lo asigna la dirección (apartado Asignaciones), no lo elige al registrarse.
+
+### materias_anios
+Materias de **todo el año**. PK `(id_materia, anio)`, FK a `materias` con `ON DELETE CASCADE`, `CHECK (anio BETWEEN 1 AND 7)`. La materia llega a todos los cursos y burbujas de ese año (si tiene especialidad, solo a los de esa especialidad), también a los que se creen después: el servidor completa `materias_cursos` al guardar la materia y al crear o cambiar un curso (`sincronizarAnios` en `services/acceso.js`). Así el docente no se queda sin estudiantes porque faltó marcar una burbuja.
 
 ### materias_cursos
-Relación muchos a muchos entre materias y cursos (burbujas). PK `(id_materia, id_curso)`; FK a `materias` con `ON DELETE CASCADE` y a `cursos` sin cascada (un curso con materias no se borra: se desactiva).
-- **Una fila**: la materia es de esa burbuja.
+Relación muchos a muchos entre materias y cursos (divisiones o burbujas). PK `(id_materia, id_curso)`; FK a `materias` con `ON DELETE CASCADE` y a `cursos` sin cascada (un curso con materias no se borra: se desactiva).
+- **Una fila**: la materia es de ese curso o burbuja.
 - **Dos o más filas**: clase **en conjunto** (por ejemplo, las dos burbujas de 7° juntas). Las ven los estudiantes de todas esas burbujas, y la asistencia se guarda en una planilla por burbuja.
-- **Ninguna fila**: materia general, la ven todos los estudiantes.
+- **Ninguna fila** (y ninguna en `materias_anios`): materia general, la ven todos los estudiantes. Una materia de todo el año de un año que todavía no tiene cursos no es general: no la ve nadie hasta que se crea el curso.
 
 ### preceptores_cursos
 Relación muchos a muchos entre preceptores y cursos. PK `(id_preceptor, id_curso)`.

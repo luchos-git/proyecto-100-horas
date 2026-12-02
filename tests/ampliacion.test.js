@@ -62,7 +62,8 @@ describe('Cursos, áreas y roles', () => {
     const cA = await llamar('POST', '/cursos', { anio: 7, division: '1ª', especialidad: `Esp A ${s}`, turno: 'Vespertino', preceptores: [e.idPre] }, e.tAdmin);
     const cB = await llamar('POST', '/cursos', { anio: 6, division: '2ª', especialidad: `Esp B ${s}` }, e.tAdmin);
     assert.equal(cA.estado, 201); assert.equal(cB.estado, 201);
-    assert.match(cA.datos.nombre, /^7° 1ª Esp A/);
+    assert.match(cA.datos.nombre, /^7° Esp A \d+ · Burbuja 1$/);   // "1ª" se guarda como burbuja 1
+    assert.equal(cA.datos.division, '1');
     e.cA = cA.datos.id_curso; e.cB = cB.datos.id_curso;
     assert.equal((await llamar('POST', '/cursos', { anio: 7, division: '1ª', especialidad: `Esp A ${s}` }, e.tAdmin)).estado, 409);
     assert.equal((await llamar('POST', '/cursos', { anio: 9, division: 'X' }, e.tAdmin)).estado, 400);
@@ -74,7 +75,7 @@ describe('Cursos, áreas y roles', () => {
     const e2 = await crearUsuario({ nombre: 'Dos', apellido: 'Alumno', email: `e2.${s}@prueba.local`, rol: 'estudiante', id_curso: e.cA });
     const e3 = await crearUsuario({ nombre: 'Tres', apellido: 'Alumno', email: `e3.${s}@prueba.local`, rol: 'estudiante', id_curso: e.cB });
     assert.equal(e1.id_curso, e.cA);
-    assert.match(e1.curso, /7° 1ª/);
+    assert.match(e1.curso, /7° Esp A .*Burbuja 1/);
     Object.assign(e, { idE1: e1.id_usuario, idE2: e2.id_usuario, idE3: e3.id_usuario });
     // El curso solo se guarda para estudiantes.
     const d3 = await crearUsuario({ nombre: 'C', apellido: 'D', email: `d3.${s}@prueba.local`, rol: 'docente', id_curso: e.cA });
@@ -354,7 +355,7 @@ describe('Burbujas, clases en conjunto, tipo de materia y asignaciones', () => {
     assert.equal((await llamar('PUT', '/asignaciones/estudiantes', { estudiantes: [], id_curso: e.cA2 }, e.tAdmin)).estado, 400);
     e.tE4 = await ingresar(`e4.${s}@prueba.local`);
     const a = await avisos(e.tE4);
-    assert.ok(a.notificaciones.some((n) => n.tipo === 'asignacion' && /7° 2ª/.test(n.mensaje)));
+    assert.ok(a.notificaciones.some((n) => n.tipo === 'asignacion' && /Burbuja 2/.test(n.mensaje)));
   });
 
   it('materia en conjunto (dos burbujas) con tipo; el nombre no se repite en la misma burbuja', async () => {
@@ -363,7 +364,7 @@ describe('Burbujas, clases en conjunto, tipo de materia y asignaciones', () => {
     e.mJ = m.datos.id_materia;
     assert.equal(m.datos.tipo, 'practicas');
     assert.equal(m.datos.en_conjunto, true);
-    assert.match(m.datos.curso, /^7° 1ª y 2ª Esp A .*\(en conjunto\)$/);
+    assert.match(m.datos.curso, /^7° Esp A \d+ · Burbujas 1 y 2 \(en conjunto\)$/);
     assert.deepEqual([...m.datos.ids_cursos].sort(), [e.cA, e.cA2].sort());
     assert.equal((await llamar('POST', '/materias', { nombre: 'Mal tipo', tipo: 'recreo' }, e.tAdmin)).estado, 400);
     assert.equal((await llamar('POST', '/materias', { nombre: `Prácticas ${s}`, cursos: [e.cA2] }, e.tAdmin)).estado, 409);
@@ -413,7 +414,7 @@ describe('Burbujas, clases en conjunto, tipo de materia y asignaciones', () => {
     assert.equal(p.estado, 200);
     const ids = p.datos.estudiantes.map((x) => x.id_usuario);
     assert.ok(ids.includes(e.idE1) && ids.includes(e.idE2) && ids.includes(e.idE4) && !ids.includes(e.idE3));
-    assert.ok(p.datos.estudiantes.some((x) => /7° 2ª/.test(x.curso)));
+    assert.ok(p.datos.estudiantes.some((x) => /Burbuja 2/.test(x.curso)));
     assert.match(p.datos.materia.curso, /en conjunto/);
   });
 
@@ -471,5 +472,69 @@ describe('Notificaciones y eliminación de cuentas con historial', () => {
   it('una cuenta con tareas, notas o asistencia no se elimina definitivamente', async () => {
     assert.equal((await llamar('DELETE', `/usuarios/${e.idE2}?definitivo=1`, null, e.tAdmin)).estado, 409);
     assert.equal((await llamar('DELETE', `/cursos/${e.cA}`, null, e.tAdmin)).estado, 409);
+  });
+});
+
+describe('Divisiones con letra (1° a 3°), burbujas (4° a 7°) y materias de todo el año', () => {
+  it('de 1° a 3° la división es una letra; de 4° a 7°, el número de burbuja', async () => {
+    const letra = await llamar('POST', '/cursos', { anio: 2, division: 'z', especialidad: 'No va' }, e.tAdmin);
+    assert.equal(letra.estado, 201, JSON.stringify(letra.datos));
+    assert.equal(letra.datos.division, 'Z');
+    assert.equal(letra.datos.especialidad, '');           // en el ciclo básico no hay especialidad
+    assert.equal(letra.datos.nombre, '2° Z');
+    e.c2Z = letra.datos.id_curso;
+    assert.equal((await llamar('POST', '/cursos', { anio: 2, division: '1' }, e.tAdmin)).estado, 400);
+    assert.equal((await llamar('POST', '/cursos', { anio: 5, division: 'B', especialidad: `Esp A ${s}` }, e.tAdmin)).estado, 400);
+    const burbuja = await llamar('POST', '/cursos', { anio: 5, division: 'Burbuja 2', especialidad: `Esp A ${s}` }, e.tAdmin);
+    assert.equal(burbuja.estado, 201);
+    assert.equal(burbuja.datos.division, '2');
+    // Cambiar solo el turno no obliga a reescribir la división
+    assert.equal((await llamar('PUT', `/cursos/${burbuja.datos.id_curso}`, { turno: 'Tarde' }, e.tAdmin)).estado, 200);
+    assert.equal((await llamar('PUT', `/cursos/${burbuja.datos.id_curso}`, { anio: 1 }, e.tAdmin)).estado, 400);
+    assert.equal((await llamar('DELETE', `/cursos/${burbuja.datos.id_curso}`, null, e.tAdmin)).estado, 200);
+  });
+
+  it('una materia de todo el año llega a todas sus burbujas, también a las que se crean después', async () => {
+    const m = await llamar('POST', '/materias', { nombre: `Inglés ${s}`, anios: [7], especialidad: `Esp A ${s}` }, e.tAdmin);
+    assert.equal(m.estado, 201, JSON.stringify(m.datos));
+    e.mAnio = m.datos.id_materia;
+    assert.deepEqual(m.datos.anios, [7]);
+    assert.equal(m.datos.curso, `Todo 7° año Esp A ${s}`);
+    assert.deepEqual([...m.datos.ids_cursos].sort(), [e.cA, e.cA2].sort());
+    const ve = async (t) => (await llamar('GET', '/materias', null, t)).datos.map((x) => x.id_materia);
+    assert.ok((await ve(e.tE1)).includes(e.mAnio));
+    assert.ok((await ve(e.tE4)).includes(e.mAnio));
+    assert.ok(!(await ve(e.tE3)).includes(e.mAnio));      // 6° no
+    // Nueva burbuja de 7°: entra sola y su estudiante ve la materia
+    const c3 = await llamar('POST', '/cursos', { anio: 7, division: '3', especialidad: `Esp A ${s}` }, e.tAdmin);
+    assert.equal(c3.estado, 201);
+    const e5 = await crearUsuario({ nombre: 'Cinco', apellido: 'Alumno', email: `e5.${s}@prueba.local`, rol: 'estudiante', id_curso: c3.datos.id_curso });
+    const tE5 = await ingresar(`e5.${s}@prueba.local`);
+    assert.ok((await ve(tE5)).includes(e.mAnio));
+    const p = await llamar('GET', `/planillas/${e.mAnio}`, null, e.tAdmin);
+    assert.ok(p.datos.estudiantes.some((x) => x.id_usuario === e5.id_usuario));
+    // Una burbuja de otra especialidad no entra
+    const otra = await llamar('POST', '/cursos', { anio: 7, division: '1', especialidad: `Esp B ${s}` }, e.tAdmin);
+    assert.ok(!(await llamar('GET', '/materias', null, e.tAdmin)).datos.find((x) => x.id_materia === e.mAnio).ids_cursos.includes(otra.datos.id_curso));
+    // La burbuja nueva se puede borrar aunque esté en la materia de todo el año (sale de ella)
+    await llamar('PUT', '/asignaciones/estudiantes', { estudiantes: [e5.id_usuario], id_curso: null }, e.tAdmin);
+    assert.equal((await llamar('DELETE', `/cursos/${c3.datos.id_curso}`, null, e.tAdmin)).estado, 200);
+    assert.equal((await llamar('DELETE', `/cursos/${otra.datos.id_curso}`, null, e.tAdmin)).estado, 200);
+    // No se repite el nombre en el mismo año
+    assert.equal((await llamar('POST', '/materias', { nombre: `Inglés ${s}`, cursos: [e.cA] }, e.tAdmin)).estado, 409);
+  });
+
+  it('una materia de un año sin cursos todavía no es general: no la ve nadie hasta que se crea el curso', async () => {
+    const m = await llamar('POST', '/materias', { nombre: `Tecnología ${s}`, anios: [3], especialidad: '' }, e.tAdmin);
+    assert.equal(m.estado, 201);
+    assert.equal(m.datos.general, false);
+    const ve = async (t) => (await llamar('GET', '/materias', null, t)).datos.map((x) => x.id_materia);
+    assert.ok(!(await ve(e.tE1)).includes(m.datos.id_materia));
+    // Pasarla a cursos concretos borra el año
+    const cambio = await llamar('PUT', `/materias/${m.datos.id_materia}`, { cursos: [e.c2Z] }, e.tAdmin);
+    assert.deepEqual(cambio.datos.anios, []);
+    assert.deepEqual(cambio.datos.ids_cursos, [e.c2Z]);
+    assert.equal(cambio.datos.curso, '2° Z');
+    assert.equal((await llamar('POST', '/materias', { nombre: 'Años raros', anios: [9] }, e.tAdmin)).estado, 400);
   });
 });

@@ -19,7 +19,7 @@ Además de los cuatro requisitos:
 
 | Función | Dónde está |
 |---|---|
-| Cursos (año, burbuja, especialidad) y materias por curso, tipo y especialidad | `routes/cursos.js`, `routes/materias.js`; cada estudiante ve solo las materias de su curso (y las generales). Cada materia es de **una burbuja**, **en conjunto** (dos o más burbujas en la misma clase, tabla `materias_cursos`) o **general**, y su tipo es taller, curricular o prácticas profesionalizantes |
+| Cursos (año, división o burbuja, especialidad) y materias por curso, tipo y especialidad | `routes/cursos.js`, `routes/materias.js`; de 1° a 3° las divisiones van con letra (1° A) y de 4° a 7° cada especialidad se parte en burbujas (7° Programación · Burbuja 1). Cada estudiante ve solo las materias de su curso (y las generales). Cada materia es de **todo el año** (todas sus divisiones o burbujas, también las que se creen después; tabla `materias_anios`), de **un curso**, **en conjunto** (varios cursos en la misma clase, tabla `materias_cursos`) o **general**, y su tipo es taller, curricular o prácticas profesionalizantes |
 | Asignaciones (solo dirección) | `routes/asignaciones.js` + `js/asignaciones.js`: ubica a varios estudiantes a la vez en su curso (año → burbuja → especialidad), asigna materias a cada docente y cursos a cada preceptor, y avisa qué falta asignar. A estudiantes y docentes les llega un aviso |
 | Panel del estudiante separado por materia | `estudiante.html` + `js/evaluaciones.js`: un botón por materia; pestañas Evaluaciones, Tareas, Mis notas y Asistencia |
 | Imagen en las preguntas | Campo `imagen_url` (enlace; los de Google Drive se muestran como imagen) |
@@ -54,7 +54,7 @@ sistema-educativo/
 │   ├── triggers.sql                 auditoría de notas y protección de respuestas
 │   ├── datos_prueba.sql             (opcional) cursos, cuentas, materias, un cuestionario y una tarea de ejemplo
 │   ├── clever/             los mismos .sql sin CREATE DATABASE ni USE, para importar en el phpMyAdmin de Clever (npm run db:archivos-clever los regenera)
-│   └── actualizar_v2.sql / v3 / v4 / v5   solo para actualizar a mano desde phpMyAdmin (npm run db:instalar lo hace solo)
+│   └── actualizar_v2.sql … v6       solo para actualizar a mano desde phpMyAdmin (npm run db:instalar lo hace solo)
 ├── config/
 │   ├── conexion.js         Pool mysql2, variables MYSQL_ADDON_* / DB_*, transacciones
 │   ├── utiles.js           Validaciones (incluye enlaces solo http/https) y manejo de errores
@@ -112,7 +112,7 @@ No existe registro público de administradores. Se crea por consola:
 npm run crear-admin -- correo@escuela.edu.ar MiClave123 "Nombre" "Apellido"
 ```
 
-(La clave necesita 8 caracteres o más, con letras y números.) Con `datos_prueba.sql` ya hay cuentas de prueba (contraseña `Prueba1234`): `admin@`, `docente@`, `preceptor@`, `estudiante1@` y `estudiante2@` (7° 1ª), `estudiante4@` (7° 2ª), `estudiante3@` (6° 1ª) y `estudiante5@` (sin curso, para probar Asignaciones), todas `@prueba.tecnica7.local`. Las dos burbujas de 7° comparten la materia en conjunto “Prácticas Profesionalizantes (prueba)”. **No las uses en producción**: se borran con `npm run limpiar-pruebas -- --confirmar`.
+(La clave necesita 8 caracteres o más, con letras y números.) Con `datos_prueba.sql` ya hay cuentas de prueba (contraseña `Prueba1234`): `admin@`, `docente@`, `preceptor@`, `estudiante1@` y `estudiante2@` (7° burbuja 1), `estudiante4@` (7° burbuja 2), `estudiante3@` (6° burbuja 1) y `estudiante5@` (sin curso, para probar Asignaciones), todas `@prueba.tecnica7.local`. Las dos burbujas de 7° comparten la materia en conjunto “Prácticas Profesionalizantes (prueba)”, y “Inglés técnico (prueba)” es de todo 7° año. **No las uses en producción**: se borran con `npm run limpiar-pruebas -- --confirmar`.
 
 ### 5.4 Iniciar el servidor
 
@@ -131,7 +131,7 @@ Abrí http://localhost:3000. Para desarrollar con reinicio automático: `npm run
 | Preceptor/a | Lo crea el administrador y le asigna cursos (pestaña Asignaciones) | Tomar la asistencia diaria de sus cursos; consultar resúmenes de asistencia, notas finales y planillas de sus cursos |
 | Estudiante | Se registra solo (`registro.html`; el curso **no** lo elige: se lo asigna la dirección) o lo crea el administrador | Ver evaluaciones y tareas de las materias de su curso, rendir, entregar, ver sus notas, correcciones y asistencia |
 
-Flujo típico: el administrador crea los **cursos** (por ejemplo 7° 1ª y 7° 2ª Programación), las **materias** (de una burbuja o en conjunto, con su tipo) y, en **Asignaciones**, ubica a cada estudiante en su curso y le asigna sus materias a cada docente → el docente crea **cuestionarios** y **tareas** y los publica (los estudiantes del curso reciben un aviso) → corrige las tareas, carga notas de trabajos en papel en la **planilla** y pone la **nota final** → dirección y preceptoría la consultan.
+Flujo típico: el administrador crea los **cursos** (por ejemplo 1° A, o 7° Programación burbujas 1 y 2), las **materias** (de todo el año, de un curso o en conjunto, con su tipo) y, en **Asignaciones**, ubica a cada estudiante en su curso y le asigna sus materias a cada docente → el docente crea **cuestionarios** y **tareas** y los publica (los estudiantes del curso reciben un aviso) → corrige las tareas, carga notas de trabajos en papel en la **planilla** y pone la **nota final** → dirección y preceptoría la consultan.
 
 Registro de estudiantes (variable `REGISTRO_ESTUDIANTES`): `true` (entran enseguida), **`aprobacion`** (la cuenta queda pendiente hasta que el administrador la active desde Usuarios → filtro "Desactivados" → Activar; **recomendado en el sitio publicado**) o `false` (no hay registro). Con `DOMINIOS_EMAIL_PERMITIDOS` se puede aceptar solo correos de la escuela.
 
@@ -213,7 +213,7 @@ La página y la API salen del **mismo** servidor, y el navegador usa rutas relat
 
 Tené en cuenta que los planes gratuitos permiten pocas conexiones simultáneas: por eso el pool usa 3 por defecto (`DB_CONNECTION_LIMIT`). Si tu plan tiene otro límite, ajustalo.
 
-> **Si el usuario de Clever Cloud no puede crear los triggers.** En MySQL 8 con registro binario (lo habitual en bases administradas), un usuario sin privilegio SUPER recibe el error 1419 al crear triggers. Se reprodujo en un MySQL 8.0 con un usuario con permisos solo sobre su base: las tablas, las vistas y el procedimiento se crean, y los 4 triggers no. `npm run db:instalar` lo avisa y **sigue**; el sistema funciona igual porque el servidor registra la auditoría de notas y valida las respuestas por su cuenta (y si tampoco se pudiera crear el procedimiento, hace la corrección con el mismo cálculo). Al arrancar, el registro (logs) del servidor dice qué objetos faltan. Las pruebas pasan en los tres casos: con todo, sin triggers y sin triggers ni procedimiento. Lo que no se probó es el Clever Cloud real.
+> **Si el usuario de Clever Cloud no puede crear los triggers.** En MySQL 8 con registro binario (lo habitual en bases administradas), un usuario sin privilegio SUPER recibe el error 1419 al crear triggers. Se reprodujo en un MySQL 8.0 con un usuario con permisos solo sobre su base: las tablas, las vistas y el procedimiento se crean, y los 4 triggers no. `npm run db:instalar` lo avisa y **sigue**; el sistema funciona igual porque el servidor registra la auditoría de notas y valida las respuestas por su cuenta (y si tampoco se pudiera crear el procedimiento, hace la corrección con el mismo cálculo). Al arrancar, el registro (logs) del servidor dice qué objetos faltan. Las pruebas pasan en los tres casos: con todo, sin triggers y sin triggers ni procedimiento. En el Clever Cloud real (1 de diciembre de 2026, base en Montreal) los 8 triggers sí se crearon sin error.
 >
 > Si importás desde phpMyAdmin en lugar de usar el script, `triggers.sql` puede cortar con ese error: es esperable, no hace falta más.
 
@@ -306,8 +306,11 @@ Si el plan lo permite, conviene tener **dos bases**: una para pruebas y otra par
 
 ## 14. Qué se probó (y qué no)
 
-Se ejecutó sobre MariaDB 10.11 y, después, sobre **MySQL 8.0** configurado como una base administrada (registro binario activado, `ONLY_FULL_GROUP_BY` y un usuario con permisos solo sobre su base, sin SUPER). La ampliación (cursos, tareas, planilla, asistencia, avisos) se probó en MySQL 8.0:
+Se ejecutó sobre MariaDB 10.11 y, después, sobre **MySQL 8.0** configurado como una base administrada (registro binario activado, `ONLY_FULL_GROUP_BY` y un usuario con permisos solo sobre su base, sin SUPER). **Publicación real (1 de diciembre de 2026):** base en Clever Cloud (Montreal, Canadá) y servidor en Render (Virginia, EE. UU.). `npm run db:instalar` creó las 21 tablas (ahora son 22, con `materias_anios`), las 3 vistas, el procedimiento y los 8 triggers; después se creó el administrador, se borraron las cuentas de prueba y el inicio de sesión funcionó en el sitio publicado.
 
+La ampliación (cursos, tareas, planilla, asistencia, avisos) se probó en MySQL 8.0:
+
+- **3 pruebas de divisiones, burbujas y materias de todo el año** (`npm test` corre 79 en total): de 1° a 3° la división es una letra y no lleva especialidad; de 4° a 7° se escribe el número de burbuja ("1ª" y "Burbuja 2" se guardan como 1 y 2) y se rechaza una letra; una materia de todo 7° año llega a sus dos burbujas, a una tercera creada después (y a su estudiante), no a 6° ni a otra especialidad; esa burbuja se puede borrar; una materia de un año sin cursos no se vuelve general. **Actualización v6**: una base con cursos "1ª"/"2ª" se actualizó con `npm run db:instalar` (pasaron a 1 y 2; el que chocaba con uno existente quedó igual) y también con `actualizar_v6.sql`. Recorrido en Chrome de los formularios de curso, materia y Asignaciones, sin errores de JavaScript. No se probó en MariaDB 10.4 (XAMPP).
 - **7 pruebas de burbujas, clases en conjunto y Asignaciones** (`tests/ampliacion.test.js`, `npm test` corre 76 en total): asignar estudiantes a un curso (solo estudiantes, solo cursos que existen, solo el administrador) con aviso; materia en conjunto con tipo; nombre repetido en la misma burbuja rechazado; asignar materias al docente con aviso; las dos burbujas ven la materia en conjunto y otro curso no; una tarea publicada avisa a las dos burbujas; planilla con las dos burbujas; asistencia en conjunto (una lista, una planilla por burbuja, sin duplicar al volver a guardar, rechaza estudiantes de otro curso o repetidos); asignar cursos al preceptor; el registro público ya no deja elegir curso.
 - **Actualización v4**: dos bases con la versión anterior (una con 32 materias, 14 de ellas con curso; otra con una materia "real" sin curso) se actualizaron con `npm run db:instalar`: el curso de cada materia pasó a `materias_cursos` sin perder ninguno, y volver a correrlo no cambia nada. También se instaló una base desde cero y `limpiar-pruebas` funcionó con la tabla nueva.
 - **Recorrido en Chrome** de Asignaciones (computadora y celular), materia en conjunto, botones del estudiante agrupados por tipo, asistencia y planilla en conjunto, preceptoría y registro sin curso, sin errores de JavaScript.
@@ -325,7 +328,6 @@ Lo anterior a la ampliación:
 - Las restricciones de la base (clave foránea compuesta, triggers, CHECK, doble corrección) también se probaron directamente con SQL.
 
 **No se pudo probar:**
-- El despliegue real en **Render** y la conexión con **Clever Cloud** (requieren tus cuentas). Las instrucciones de la sección 10 están escritas con cuidado pero no ejecutadas.
 - La importación de la colección dentro de Thunder Client (los requests sí se probaron).
 - Un navegador real en celular: el diseño es adaptable, pero se verificó el comportamiento, no el aspecto. Tampoco se probó la cookie `Secure` ni el encabezado HSTS en HTTPS real (en Render).
 - Una auditoría de seguridad profesional o pruebas de penetración.

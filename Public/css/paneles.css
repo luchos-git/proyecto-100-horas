@@ -170,6 +170,8 @@
 .casilla .otros { font-size: .8rem; color: var(--suave); font-weight: 400; }
 .btn-enlace { background: none; border: none; color: var(--primario); font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; padding: 0; }
 .alcance-opciones { display: grid; gap: 6px; margin-bottom: 8px; }
+.anios-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px 12px; border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; background: #fff; margin-bottom: 6px; }
+.anios-checks .casilla { display: flex; align-items: center; gap: 8px; }
 .alcance-detalle { margin: 6px 0 4px 26px; }
 td.col-check, th.col-check { width: 36px; text-align: center; }
 td.col-check input, th.col-check input { width: 20px; height: 20px; }

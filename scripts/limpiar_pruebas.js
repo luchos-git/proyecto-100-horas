@@ -82,6 +82,11 @@ try {
        AND NOT EXISTS (SELECT 1 FROM tareas t WHERE t.id_materia = materias.id_materia)
        AND NOT EXISTS (SELECT 1 FROM planillas_asistencia p WHERE p.id_materia = materias.id_materia)`
     );
+    // Las materias reales de "todo el año" también abarcan los cursos de prueba: se los saca de ahí.
+    await c.query(
+      `DELETE FROM materias_cursos WHERE id_materia IN (SELECT id_materia FROM materias_anios)
+       AND id_curso IN (SELECT id_curso FROM cursos WHERE especialidad LIKE '%(prueba)')`
+    );
     const [k] = await c.query(
       `DELETE FROM cursos WHERE especialidad LIKE '%(prueba)'
        AND NOT EXISTS (SELECT 1 FROM materias_cursos x WHERE x.id_curso = cursos.id_curso)

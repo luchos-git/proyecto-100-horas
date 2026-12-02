@@ -128,7 +128,7 @@ const cargarMaterias = () => intentar(async () => {
     if (document.querySelector('#m-filtro-tipo').value) f.set('tipo', document.querySelector('#m-filtro-tipo').value);
     materiasAdmin = await API.get(`/materias?${f}`);
     if (!materiasAdmin.length) return mostrarVacio(tabla, f.toString() ? 'No hay materias con esos filtros.' : 'Todavía no hay materias. Creá la primera con el botón “Nueva materia”.');
-    tabla.innerHTML = `<table><thead><tr><th>Materia</th><th>Tipo</th><th>Curso o burbujas</th><th>Especialidad</th><th>Docentes</th><th class="num">Cuestionarios</th><th class="num">Tareas</th><th>Estado</th><th></th></tr></thead>
+    tabla.innerHTML = `<table><thead><tr><th>Materia</th><th>Tipo</th><th>Quiénes la cursan</th><th>Especialidad</th><th>Docentes</th><th class="num">Cuestionarios</th><th class="num">Tareas</th><th>Estado</th><th></th></tr></thead>
         <tbody>${materiasAdmin.map((m) => `<tr>
             <td><strong>${esc(m.nombre)}</strong>${m.descripcion ? `<br><span class="meta">${esc(m.descripcion)}</span>` : ''}</td><td>${etiquetaTipo(m.tipo)}</td>
             <td>${esc(m.curso)}${m.en_conjunto ? ' <span class="etiqueta etiqueta-conjunto">En conjunto</span>' : ''}</td><td>${esc(m.especialidad || 'Formación general')}</td>
@@ -147,7 +147,7 @@ const alHacerClicMateria = async (evento) => {
     await intentar(async () => { await API.del(`/materias/${m.id_materia}`); mostrarMensaje('Materia eliminada', 'ok'); cargarMaterias(); });
 };
 
-// Grupos de burbujas para elegir una clase en conjunto: mismo año y especialidad (7° Programación: 1ª y 2ª).
+// Grupos para elegir una clase en conjunto: mismo año y especialidad (1° A y B; 7° Programación: burbujas 1 y 2).
 const gruposDeBurbujas = (cursos) => {
     const grupos = new Map();
     for (const c of cursos) {
@@ -163,7 +163,8 @@ const formularioMateria = async (m = null) => {
     try { [docentes] = await Promise.all([API.get('/usuarios?rol=docente&activo=1'), cargarCursosAdmin()]); } catch (error) { return mostrarMensaje(error.message, 'error'); }
     const asignados = new Set((m?.docentes || []).map((d) => d.id_usuario));
     const elegidos = new Set(m?.ids_cursos || []);
-    const alcance = !m ? 'una' : (elegidos.size === 0 ? 'general' : (elegidos.size === 1 ? 'una' : 'conjunto'));
+    const aniosElegidos = new Set(m?.anios || []);
+    const alcance = !m ? 'anio' : (aniosElegidos.size ? 'anio' : (elegidos.size === 0 ? 'general' : (elegidos.size === 1 ? 'una' : 'conjunto')));
     const grupos = gruposDeBurbujas(cursosAdmin);
     const d = abrirModal({
         titulo: m ? 'Editar materia' : 'Nueva materia',
@@ -177,16 +178,21 @@ const formularioMateria = async (m = null) => {
             <div class="campo"><label for="m-desc">Descripción <span class="opcional">(opcional)</span></label><input type="text" id="m-desc" name="descripcion" maxlength="255" value="${esc(m?.descripcion)}"></div>
             <fieldset class="campo"><legend>¿Quiénes la cursan?</legend>
                 <div class="alcance-opciones">
-                    <label class="casilla"><input type="radio" name="alcance" value="una" ${alcance === 'una' ? 'checked' : ''}> Una burbuja</label>
-                    <label class="casilla"><input type="radio" name="alcance" value="conjunto" ${alcance === 'conjunto' ? 'checked' : ''}> En conjunto (varias burbujas)</label>
-                    <label class="casilla"><input type="radio" name="alcance" value="general" ${alcance === 'general' ? 'checked' : ''}> General (todos los cursos)</label>
+                    <label class="casilla"><input type="radio" name="alcance" value="anio" ${alcance === 'anio' ? 'checked' : ''}> Todo el año</label>
+                    <label class="casilla"><input type="radio" name="alcance" value="una" ${alcance === 'una' ? 'checked' : ''}> Un curso o burbuja</label>
+                    <label class="casilla"><input type="radio" name="alcance" value="conjunto" ${alcance === 'conjunto' ? 'checked' : ''}> En conjunto (varios cursos o burbujas)</label>
+                    <label class="casilla"><input type="radio" name="alcance" value="general" ${alcance === 'general' ? 'checked' : ''}> General (todos los años)</label>
+                </div>
+                <div class="alcance-detalle" data-alcance="anio">
+                    <div class="anios-checks">${[1, 2, 3, 4, 5, 6, 7].map((a) => `<label class="casilla"><input type="checkbox" name="anios" value="${a}" ${aniosElegidos.has(a) ? 'checked' : ''}> ${a}° año</label>`).join('')}</div>
+                    <p class="meta" id="m-anios-resumen"></p>
                 </div>
                 <div class="alcance-detalle" data-alcance="una">
                     <label for="m-curso" class="sr-only">Curso</label>
                     <select id="m-curso" name="curso_unico">${cursosAdmin.length ? opcionesCursosPorAnio(cursosAdmin, elegidos.size === 1 ? [...elegidos][0] : null) : '<option value="">(Primero creá los cursos)</option>'}</select>
                 </div>
                 <div class="alcance-detalle" data-alcance="conjunto">
-                    ${grupos.length ? grupos.map((g) => `<div class="grupo-checks"><h3>${esc(g.titulo)} ${g.cursos.length > 1 ? `<button type="button" class="btn-enlace" data-todas="${g.cursos.map((c) => c.id_curso).join(',')}">Marcar todas las burbujas</button>` : ''}</h3>
+                    ${grupos.length ? grupos.map((g) => `<div class="grupo-checks"><h3>${esc(g.titulo)} ${g.cursos.length > 1 ? `<button type="button" class="btn-enlace" data-todas="${g.cursos.map((c) => c.id_curso).join(',')}">Marcar todos</button>` : ''}</h3>
                         ${g.cursos.map((c) => `<label class="casilla"><input type="checkbox" name="cursos" value="${c.id_curso}" ${elegidos.has(c.id_curso) ? 'checked' : ''}> ${esc(c.nombre)}${c.activo ? '' : ' (inactivo)'}</label>`).join('')}</div>`).join('')
                         : '<p class="meta">Primero creá los cursos en la pestaña Cursos.</p>'}
                 </div>
@@ -198,16 +204,20 @@ const formularioMateria = async (m = null) => {
         onGuardar: async (form) => {
             const tipoAlcance = form.elements.alcance.value;
             let cursos = [];
-            if (tipoAlcance === 'una') {
+            let anios = [];
+            if (tipoAlcance === 'anio') {
+                anios = [...form.querySelectorAll('input[name="anios"]:checked')].map((c) => Number(c.value));
+                if (!anios.length) throw new Error('Marcá el año (o los años) que cursan la materia');
+            } else if (tipoAlcance === 'una') {
                 if (!form.elements.curso_unico.value) throw new Error('Elegí el curso de la materia (o marcá “General”)');
                 cursos = [Number(form.elements.curso_unico.value)];
             } else if (tipoAlcance === 'conjunto') {
                 cursos = [...form.querySelectorAll('input[name="cursos"]:checked')].map((c) => Number(c.value));
-                if (cursos.length < 2) throw new Error('Para una clase en conjunto marcá al menos dos burbujas');
+                if (cursos.length < 2) throw new Error('Para una clase en conjunto marcá al menos dos cursos o burbujas');
             }
             const cuerpo = {
                 nombre: form.elements.nombre.value, descripcion: form.elements.descripcion.value, tipo: form.elements.tipo.value,
-                especialidad: form.elements.especialidad.value, cursos,
+                especialidad: form.elements.especialidad.value, cursos, anios,
                 docentes: [...form.querySelectorAll('input[name="docentes"]:checked')].map((c) => Number(c.value))
             };
             if (m) { cuerpo.activa = form.elements.activa.checked; await API.put(`/materias/${m.id_materia}`, cuerpo); }
@@ -222,6 +232,19 @@ const formularioMateria = async (m = null) => {
         d.querySelectorAll('[data-alcance]').forEach((x) => { x.hidden = x.dataset.alcance !== elegido; });
     };
     d.querySelectorAll('input[name="alcance"]').forEach((r) => r.addEventListener('change', mostrarAlcance));
+    // "Todo el año": muestra a qué cursos llega hoy (los del año y, si la materia tiene especialidad, de esa especialidad).
+    const resumirAnios = () => {
+        const anios = [...d.querySelectorAll('input[name="anios"]:checked')].map((c) => Number(c.value));
+        const esp = d.querySelector('#m-esp').value.trim().toLocaleLowerCase('es');
+        const cursos = cursosAdmin.filter((c) => anios.includes(c.anio) && (!esp || c.especialidad.toLocaleLowerCase('es') === esp));
+        const total = cursos.reduce((n, c) => n + (c.estudiantes || 0), 0);
+        d.querySelector('#m-anios-resumen').innerHTML = !anios.length ? 'Marcá uno o más años.'
+            : cursos.length ? `Llega a <strong>${cursos.map((c) => esc(c.nombre)).join(', ')}</strong> (${total} ${total === 1 ? 'estudiante' : 'estudiantes'}). Los cursos que se creen después en ese año entran solos.`
+                : `Todavía no hay cursos ${esp ? 'de esa especialidad ' : ''}en ese año: cuando los crees, entran solos.`;
+    };
+    d.querySelectorAll('input[name="anios"]').forEach((c) => c.addEventListener('change', resumirAnios));
+    d.querySelector('#m-esp').addEventListener('input', resumirAnios);
+    resumirAnios();
     // Al elegir el curso, la especialidad se completa con la del curso (si todavía está vacía).
     const completarEspecialidad = (idCurso) => {
         const campo = d.querySelector('#m-esp');
@@ -324,14 +347,15 @@ const formularioCurso = async (c = null) => {
     let preceptores;
     try { preceptores = await API.get('/usuarios?rol=preceptor&activo=1'); } catch (error) { return mostrarMensaje(error.message, 'error'); }
     const asignados = new Set((c?.preceptores || []).map((p) => p.id_usuario));
-    abrirModal({
+    const d = abrirModal({
         titulo: c ? `Editar ${c.nombre}` : 'Nuevo curso',
         cuerpo: `
             <div class="fila-campos">
                 <div class="campo"><label for="k-anio">Año</label><select id="k-anio" name="anio">${[1, 2, 3, 4, 5, 6, 7].map((a) => `<option value="${a}" ${c?.anio === a ? 'selected' : ''}>${a}°</option>`).join('')}</select></div>
-                <div class="campo"><label for="k-div">Burbuja (división)</label><input type="text" id="k-div" name="division" maxlength="10" value="${esc(c?.division)}" placeholder="1ª" required></div>
+                <div class="campo"><label for="k-div" id="k-div-etiqueta">División</label><input type="text" id="k-div" name="division" maxlength="10" value="${esc(c?.division)}" required></div>
             </div>
-            <div class="campo"><label for="k-esp">Especialidad <span class="opcional">(vacía en el ciclo básico)</span></label><input type="text" id="k-esp" name="especialidad" maxlength="60" list="lista-especialidades" value="${esc(c?.especialidad)}" placeholder="Vacía = formación general">
+            <p class="meta" id="k-div-ayuda"></p>
+            <div class="campo" id="k-campo-esp"><label for="k-esp">Especialidad</label><input type="text" id="k-esp" name="especialidad" maxlength="60" list="lista-especialidades" value="${esc(c?.especialidad)}" placeholder="Vacía = formación general">
                 <datalist id="lista-especialidades">${[...new Set(['ADO', 'IPP', 'Programación', ...cursosAdmin.map((x) => x.especialidad).filter(Boolean)])].map((e) => `<option value="${esc(e)}">`).join('')}</datalist></div>
             <div class="campo"><label for="k-turno">Turno</label><select id="k-turno" name="turno">${['', 'Mañana', 'Tarde', 'Vespertino', 'Noche'].map((t) => `<option value="${t}" ${(c?.turno || '') === t ? 'selected' : ''}>${t || 'Sin indicar'}</option>`).join('')}</select></div>
             <fieldset class="campo"><legend>Preceptores a cargo</legend>
@@ -350,6 +374,19 @@ const formularioCurso = async (c = null) => {
             cargarCursos();
         }
     });
+    if (!d) return;
+    // De 1° a 3° la división es una letra y no hay especialidad; de 4° a 7° se escribe el número de burbuja.
+    const segunAnio = () => {
+        const burbujas = Number(d.querySelector('#k-anio').value) >= 4;
+        d.querySelector('#k-div-etiqueta').textContent = burbujas ? 'Burbuja (número)' : 'División (letra)';
+        d.querySelector('#k-div').placeholder = burbujas ? '1' : 'A';
+        d.querySelector('#k-div-ayuda').textContent = burbujas
+            ? 'De 4° a 7° cada especialidad se parte en burbujas: 1, 2…'
+            : 'De 1° a 3° las divisiones van con letra: A, B, C…';
+        d.querySelector('#k-campo-esp').hidden = !burbujas;
+    };
+    d.querySelector('#k-anio').addEventListener('change', segunAnio);
+    segunAnio();
 };
 
 // ---------- Planillas y asistencia (solo consulta) ----------

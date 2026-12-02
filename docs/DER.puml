@@ -15,7 +15,7 @@ entity "cursos" as cursos {
   * id_curso : INT <<PK>>
   --
   anio : TINYINT (1 a 7)
-  division : VARCHAR(10) (burbuja)
+  division : VARCHAR(10) (letra 1°-3°, burbuja 4°-7°)
   especialidad : VARCHAR(60)
   turno : VARCHAR(20)
   activo : TINYINT(1)
@@ -50,11 +50,18 @@ entity "materias" as materias {
   activa : TINYINT(1)
 }
 
+entity "materias_anios" as ma {
+  * id_materia : INT <<PK, FK>>
+  * anio : TINYINT <<PK>>
+  --
+  todo el año (completa materias_cursos)
+}
+
 entity "materias_cursos" as mc {
   * id_materia : INT <<PK, FK>>
   * id_curso : INT <<PK, FK>>
   --
-  1 fila = una burbuja
+  1 fila = un curso o burbuja
   2 o más = en conjunto
   ninguna = general
 }
@@ -231,6 +238,7 @@ cursos ||--o{ pc
 usuarios ||--o{ pc : "tiene a cargo (preceptor)"
 cursos ||--o{ mc : "tiene"
 materias ||--o{ mc : "se dicta en"
+materias ||--o{ ma : "todo el año"
 materias ||--o{ tareas : "tiene"
 usuarios ||--o{ tareas : "crea (docente)"
 tareas ||--o{ entregas : "recibe"

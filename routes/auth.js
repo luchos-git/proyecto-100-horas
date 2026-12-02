@@ -36,7 +36,8 @@ const limiteRegistro = limitar({ ventanaMs: 60 * 60 * 1000, max: 100, mensaje: '
 //   true       -> el estudiante crea su cuenta y entra enseguida
 //   aprobacion -> la cuenta queda pendiente hasta que un administrador la active
 //   false      -> no hay registro: las cuentas las crea el administrador
-const modoRegistro = () => String(process.env.REGISTRO_ESTUDIANTES ?? 'true').trim().toLowerCase();
+// Se ignoran mayúsculas y tildes: "Aprobación" vale igual que "aprobacion".
+const modoRegistro = () => String(process.env.REGISTRO_ESTUDIANTES ?? 'true').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const dominiosPermitidos = () => String(process.env.DOMINIOS_EMAIL_PERMITIDOS || '')
   .split(',').map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
 

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import pool, { transaccion } from '../config/conexion.js';
 import { ErrorHttp, id, texto } from '../config/utiles.js';
-import { conCursos, CONDICION_MATERIA_ESTUDIANTE, TIPOS_MATERIA } from '../services/acceso.js';
+import { conCursos, CONDICION_MATERIA_ESTUDIANTE, TIPOS_MATERIA, sincronizarAnios, nombreAnios } from '../services/acceso.js';
 import { soloRoles } from '../middleware/permisos.js';
 
 const router = Router();
@@ -27,8 +27,8 @@ const guardarDocentes = async (conexion, idMateria, ids) => {
 const ORDEN_TIPO = { taller: 0, curricular: 1, practicas: 2 };
 // Orden de las listas: por curso (las generales al final), después por tipo, área y nombre.
 const ordenar = (a, b) => {
-  const ca = a.cursos[0];
-  const cb = b.cursos[0];
+  const ca = a.cursos[0] || (a.anios.length ? { anio: a.anios[0], especialidad: a.especialidad || '', division: '' } : null);
+  const cb = b.cursos[0] || (b.anios.length ? { anio: b.anios[0], especialidad: b.especialidad || '', division: '' } : null);
   if (!ca !== !cb) return ca ? -1 : 1;
   if (ca && cb) {
     const d = ca.anio - cb.anio || ca.especialidad.localeCompare(cb.especialidad, 'es') || ca.division.localeCompare(cb.division, 'es', { numeric: true });
@@ -99,43 +99,78 @@ const leerTipo = (valor) => {
   return valor;
 };
 
-// Lee las burbujas de la materia. Acepta { cursos: [1, 2] } (en conjunto), { cursos: [] } (general)
-// o el formato anterior { id_curso: 1 | null }. Si no viene ninguno, deja los que tenía.
-const leerCursos = async (conexion, body, actuales) => {
+// A quién llega la materia. Acepta:
+//  { anios: [4] }      todo el año (todos sus cursos y burbujas, también los que se creen después)
+//  { cursos: [1, 2] }  cursos o burbujas concretos (uno solo, o varios = en conjunto)
+//  { cursos: [] }      general (todos los estudiantes)
+//  o el formato anterior { id_curso: 1 | null }. Si no viene nada, deja lo que tenía.
+const leerAlcance = async (conexion, body, actual = { ids_cursos: [], anios: [] }) => {
+  if (body.anios !== undefined && body.anios !== null) {
+    if (!Array.isArray(body.anios)) throw new ErrorHttp(400, 'La lista de años no es válida');
+    const anios = [...new Set(body.anios.map(Number))].sort((a, b) => a - b);
+    if (anios.some((a) => !Number.isInteger(a) || a < 1 || a > 7)) throw new ErrorHttp(400, 'Los años van de 1° a 7°');
+    if (anios.length) return { anios, cursos: null };
+  }
   let lista;
   if (body.cursos !== undefined) {
     if (!Array.isArray(body.cursos)) throw new ErrorHttp(400, 'La lista de cursos no es válida');
     lista = body.cursos;
   } else if (body.id_curso !== undefined) {
     lista = body.id_curso === null || body.id_curso === '' ? [] : [body.id_curso];
+  } else if (body.anios !== undefined) {
+    lista = [];
   } else {
-    return actuales;
+    return { anios: actual.anios, cursos: actual.anios.length ? null : actual.ids_cursos };
   }
   const ids = [...new Set(lista.map((c) => id(c, 'curso')))];
   if (ids.length) {
     const [ok] = await conexion.query('SELECT id_curso FROM cursos WHERE id_curso IN (?)', [ids]);
     if (ok.length !== ids.length) throw new ErrorHttp(400, 'Alguno de los cursos elegidos no existe');
   }
-  return ids;
+  return { anios: [], cursos: ids };
 };
 
-// No puede haber dos materias con el mismo nombre en la misma burbuja (ni dos generales con el mismo nombre).
-// Se revisa acá porque una clave única no puede abarcar la tabla materias_cursos.
-const exigirNombreLibre = async (conexion, nombre, idsCursos, idMateria = 0) => {
-  const [otras] = await conexion.query('SELECT id_materia FROM materias WHERE nombre = ? AND id_materia <> ? FOR UPDATE', [nombre, idMateria]);
+// Cursos que abarca hoy una materia de "todo el año" (según su especialidad).
+const cursosDeAnios = async (conexion, anios, especialidad) => {
+  const [filas] = await conexion.query(
+    "SELECT id_curso FROM cursos WHERE anio IN (?) AND (? IS NULL OR ? = '' OR especialidad = ?)",
+    [anios, especialidad, especialidad, especialidad]
+  );
+  return filas.map((f) => f.id_curso);
+};
+
+// No puede haber dos materias con el mismo nombre en el mismo curso (ni dos generales con el mismo nombre).
+// Se revisa acá porque una clave única no puede abarcar las tablas materias_cursos y materias_anios.
+const exigirNombreLibre = async (conexion, nombre, alcance, especialidad, idMateria = 0) => {
+  const [otras] = await conexion.query('SELECT id_materia, especialidad FROM materias WHERE nombre = ? AND id_materia <> ? FOR UPDATE', [nombre, idMateria]);
   if (!otras.length) return;
   await conCursos(conexion, otras);
+  const general = !alcance.anios.length && !alcance.cursos.length;
   for (const o of otras) {
-    if (!idsCursos.length && !o.ids_cursos.length) throw new ErrorHttp(409, 'Ya existe una materia general con ese nombre');
-    const repetido = o.cursos.find((c) => idsCursos.includes(c.id_curso));
+    if (general && o.general) throw new ErrorHttp(409, 'Ya existe una materia general con ese nombre');
+    const repetido = o.cursos.find((c) => alcance.cursos.includes(c.id_curso));
     if (repetido) throw new ErrorHttp(409, `Ya existe una materia con ese nombre en ${repetido.nombre}`);
+    const anio = o.anios.find((a) => alcance.anios.includes(a));
+    if (anio && (o.especialidad || '') === (especialidad || '')) throw new ErrorHttp(409, `Ya existe una materia con ese nombre en ${nombreAnios([anio], especialidad)}`);
   }
 };
 
-const guardarCursos = async (conexion, idMateria, ids) => {
+// Guarda a quién llega la materia. Si es de "todo el año", sus cursos se calculan solos.
+const guardarAlcance = async (conexion, idMateria, alcance) => {
+  await conexion.query('DELETE FROM materias_anios WHERE id_materia = ?', [idMateria]);
+  if (alcance.anios.length) {
+    await conexion.query('INSERT INTO materias_anios (id_materia, anio) VALUES ?', [alcance.anios.map((a) => [idMateria, a])]);
+    await conexion.query('DELETE FROM materias_cursos WHERE id_materia = ?', [idMateria]);
+    await sincronizarAnios(conexion, { idMateria });
+    return;
+  }
   await conexion.query('DELETE FROM materias_cursos WHERE id_materia = ?', [idMateria]);
-  if (ids.length) await conexion.query('INSERT INTO materias_cursos (id_materia, id_curso) VALUES ?', [ids.map((c) => [idMateria, c])]);
+  if (alcance.cursos.length) await conexion.query('INSERT INTO materias_cursos (id_materia, id_curso) VALUES ?', [alcance.cursos.map((c) => [idMateria, c])]);
 };
+
+// Para revisar nombres repetidos, una materia de "todo el año" cuenta con los cursos que abarca hoy.
+const conCursosCalculados = async (conexion, alcance, especialidad) =>
+  (alcance.anios.length ? { anios: alcance.anios, cursos: await cursosDeAnios(conexion, alcance.anios, especialidad) } : alcance);
 
 const devolverMateria = async (idMateria) => {
   const [[m]] = await pool.query('SELECT * FROM materias WHERE id_materia = ?', [idMateria]);
@@ -150,10 +185,10 @@ router.post('/', soloRoles('administrador'), async (req, res) => {
   const tipo = req.body.tipo === undefined || req.body.tipo === '' ? 'curricular' : leerTipo(req.body.tipo);
   const creada = await transaccion(async (conexion) => {
     const docentes = await validarDocentes(conexion, req.body.docentes);
-    const cursos = await leerCursos(conexion, req.body, []);
-    await exigirNombreLibre(conexion, nombre, cursos);
+    const alcance = await leerAlcance(conexion, req.body);
+    await exigirNombreLibre(conexion, nombre, await conCursosCalculados(conexion, alcance, especialidad), especialidad);
     const [r] = await conexion.query('INSERT INTO materias (nombre, descripcion, especialidad, tipo) VALUES (?, ?, ?, ?)', [nombre, descripcion, especialidad, tipo]);
-    await guardarCursos(conexion, r.insertId, cursos);
+    await guardarAlcance(conexion, r.insertId, alcance);
     await guardarDocentes(conexion, r.insertId, docentes);
     return r.insertId;
   });
@@ -172,10 +207,10 @@ router.put('/:id', soloRoles('administrador'), async (req, res) => {
     const tipo = req.body.tipo === undefined ? actual.tipo : leerTipo(req.body.tipo);
     const activa = req.body.activa === undefined ? actual.activa : (req.body.activa ? 1 : 0);
     const docentes = await validarDocentes(conexion, req.body.docentes);
-    const cursos = await leerCursos(conexion, req.body, actual.ids_cursos);
-    await exigirNombreLibre(conexion, nombre, cursos, idMateria);
+    const alcance = await leerAlcance(conexion, req.body, actual);
+    await exigirNombreLibre(conexion, nombre, await conCursosCalculados(conexion, alcance, especialidad), especialidad, idMateria);
     await conexion.query('UPDATE materias SET nombre = ?, descripcion = ?, activa = ?, especialidad = ?, tipo = ? WHERE id_materia = ?', [nombre, descripcion, activa, especialidad, tipo, idMateria]);
-    await guardarCursos(conexion, idMateria, cursos);
+    await guardarAlcance(conexion, idMateria, alcance);
     await guardarDocentes(conexion, idMateria, docentes);
   });
   res.json(await devolverMateria(idMateria));
