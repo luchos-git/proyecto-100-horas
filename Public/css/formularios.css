@@ -3,14 +3,14 @@
 .campo label, .campo legend { font-weight: 600; font-size: .92rem; }
 .campo small { color: var(--suave); }
 input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], input[type="datetime-local"], select, textarea {
-  width: 100%; font: inherit; padding: 9px 11px; border: 1px solid #cfc8b8; border-radius: 9px; background: #fffdf9; color: var(--texto);
+  width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--borde-campo); border-radius: 9px; background: var(--campo); color: var(--texto);
 }
 textarea { min-height: 84px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--primario); outline: 2px solid var(--primario-claro); }
 .fila-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 14px; }
 .casilla { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .casilla input { width: auto; }
-.error-form { background: var(--error-fondo); color: var(--error); border: 1px solid #f2c7c4; border-radius: 8px; padding: 9px 12px; margin: 0 20px 12px; font-weight: 600; }
+.error-form { background: var(--error-fondo); color: var(--error); border: 1px solid var(--error); border-radius: 8px; padding: 9px 12px; margin: 0 20px 12px; font-weight: 600; }
 .formulario-centrado { max-width: 440px; margin: 20px auto; }
 .formulario-centrado h1 { margin-bottom: 4px; }
 .formulario-centrado .btn { width: 100%; margin-top: 6px; }
@@ -20,26 +20,26 @@ input:focus, select:focus, textarea:focus { border-color: var(--primario); outli
 /* Editor de preguntas (docente) */
 .opcion-editor { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
 .opcion-editor input[type="radio"] { width: 18px; height: 18px; }
-.lista-docentes { max-height: 180px; overflow-y: auto; border: 1px solid var(--borde); border-radius: 9px; padding: 8px 12px; background: #fffdf9; }
+.lista-docentes { max-height: 180px; overflow-y: auto; border: 1px solid var(--borde); border-radius: 9px; padding: 8px 12px; background: var(--campo); }
 .lista-docentes .casilla { padding: 3px 0; }
 
 /* Opciones del quiz (estudiante) */
-.opcion-quiz { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--borde); border-radius: 10px; cursor: pointer; margin-bottom: 10px; background: #fff; }
+.opcion-quiz { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--borde); border-radius: 10px; cursor: pointer; margin-bottom: 10px; background: var(--superficie); }
 .opcion-quiz:hover { border-color: var(--primario); background: var(--primario-claro); }
 .opcion-quiz input { position: absolute; opacity: 0; pointer-events: none; }
-.opcion-quiz .letra { width: 30px; height: 30px; border-radius: 50%; background: #efeadd; display: grid; place-items: center; font-weight: 700; flex: none; }
+.opcion-quiz .letra { width: 30px; height: 30px; border-radius: 50%; background: var(--gris); display: grid; place-items: center; font-weight: 700; flex: none; }
 .opcion-quiz.elegida { border-color: var(--primario); background: var(--primario-claro); }
-.opcion-quiz.elegida .letra { background: var(--primario); color: #fff; }
+.opcion-quiz.elegida .letra { background: var(--primario); color: var(--sobre-primario); }
 .opcion-quiz:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
 /* Revisión de resultados */
 .opcion-quiz.revision { cursor: default; }
-.opcion-quiz.revision:hover { background: #fff; border-color: var(--borde); }
+.opcion-quiz.revision:hover { background: var(--superficie); border-color: var(--borde); }
 .opcion-quiz.correcta { border-color: #4c9a64; background: var(--ok-fondo); }
 .opcion-quiz.incorrecta { border-color: #d9726a; background: var(--error-fondo); }
 
 /* Elección de fechas del cuestionario (docente) */
 .opcional { font-weight: 400; color: var(--suave); }
-.bloque-fechas, .bloque-opciones { border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px 6px; margin: 0 0 14px; background: #fffdf9; }
+.bloque-fechas, .bloque-opciones { border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px 6px; margin: 0 0 14px; background: var(--campo); }
 .bloque-fechas legend, .bloque-opciones legend { font-weight: 700; padding: 0 6px; }
 .tramo { margin-bottom: 10px; }
 .tramo-titulo { font-weight: 700; margin: 4px 0 6px; color: var(--primario-osc); }

@@ -23,6 +23,8 @@ const pintarCabecera = (usuario) => {
     const sesion = usuario
         ? `<button class="campana" id="b-avisos" type="button" aria-label="Avisos" aria-expanded="false">🔔<span class="contador" hidden>0</span></button><span class="usuario">${esc(usuario.nombre)} ${esc(usuario.apellido)} · ${esc(NOMBRES_ROL[usuario.rol])}</span><button class="btn btn-sec btn-chico" id="b-clave" type="button">Cambiar contraseña</button> <button class="btn btn-sec btn-chico" id="b-salir" type="button">Cerrar sesión</button>`
         : '';
+    // Botones para agrandar la letra y para el modo oscuro (también sin iniciar sesión).
+    const accesible = window.Accesibilidad ? `<button class="btn-accesible" id="b-letra" type="button"></button><button class="btn-accesible" id="b-tema" type="button"></button>` : '';
     document.querySelector('#cabecera').innerHTML = `
         <div class="cab-interior">
             <a class="marca" href="${usuario ? PANELES[usuario.rol] : 'index.html'}">
@@ -30,15 +32,44 @@ const pintarCabecera = (usuario) => {
                 <span><strong>Aula de Evaluaciones</strong><small>Técnica 7 José Hernández</small></span>
             </a>
             <button class="hamburguesa" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu">☰</button>
-            <nav class="menu" id="menu">${enlaces}${sesion}</nav>
+            <nav class="menu" id="menu">${enlaces}${accesible}${sesion}</nav>
         </div>`;
     const menu = document.querySelector('#menu');
     const boton = document.querySelector('.hamburguesa');
     boton.addEventListener('click', () => { const abierto = menu.classList.toggle('abierto'); boton.setAttribute('aria-expanded', abierto); });
     menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.classList.remove('abierto'); });
+    activarAccesibilidad();
     document.querySelector('#b-salir')?.addEventListener('click', cerrarSesion);
     document.querySelector('#b-clave')?.addEventListener('click', formularioCambioClave);
     if (usuario) activarAvisos();
+};
+
+// ---------- Letra y modo oscuro ----------
+const pintarBotonesAccesibles = () => {
+    const bLetra = document.querySelector('#b-letra');
+    const bTema = document.querySelector('#b-tema');
+    if (!bLetra || !bTema) return;
+    const letra = Accesibilidad.nombreLetra();
+    bLetra.innerHTML = `Aa<span class="texto-movil"> Tamaño de letra: ${letra}</span>`;
+    bLetra.title = `Tamaño de letra: ${letra}. Tocá para cambiarlo`;
+    bLetra.setAttribute('aria-label', bLetra.title);
+    const oscuro = Accesibilidad.oscuro();
+    bTema.innerHTML = `${oscuro ? '☀️' : '🌙'}<span class="texto-movil"> ${oscuro ? 'Modo claro' : 'Modo oscuro'}</span>`;
+    bTema.title = oscuro ? 'Pasar a modo claro' : 'Pasar a modo oscuro';
+    bTema.setAttribute('aria-label', bTema.title);
+};
+const activarAccesibilidad = () => {
+    if (!window.Accesibilidad) return;
+    pintarBotonesAccesibles();
+    document.querySelector('#b-letra')?.addEventListener('click', () => {
+        const nueva = Accesibilidad.cambiarLetra();
+        pintarBotonesAccesibles();
+        mostrarMensaje(`Tamaño de letra: ${Accesibilidad.nombreLetra(nueva)}${nueva === 'normal' ? ' (el de tu celular o navegador)' : ''}`, 'ok');
+    });
+    document.querySelector('#b-tema')?.addEventListener('click', () => {
+        Accesibilidad.cambiarTema();
+        pintarBotonesAccesibles();
+    });
 };
 
 // ---------- Avisos (campana) ----------

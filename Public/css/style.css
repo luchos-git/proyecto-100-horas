@@ -15,7 +15,48 @@
   --aviso: #875400;   --aviso-fondo: #fff1d6;
   --radio: 12px;
   --sombra: 0 2px 8px rgba(60, 45, 15, .08);
+  --sobre-primario: #ffffff;   /* texto sobre los botones y fondos azules */
+  --campo: #fffdf9;            /* fondo de los campos de los formularios */
+  --borde-campo: #cfc8b8;
+  --gris: #efeadd;
+  --cabecera-tabla: #faf7f0;
+  --hover-fila: #fcfaf5;
+  --destacado: #fff8e8;
+  color-scheme: light;
 }
+
+/* Modo oscuro: lo elige cada persona con el botón 🌙 (o se toma el del celular o la computadora). */
+:root[data-tema="oscuro"] {
+  --fondo: #14181d;
+  --superficie: #1e242b;
+  --texto: #e7ebf0;
+  --suave: #a9b4c0;
+  --primario: #7db3f0;
+  --primario-osc: #a9cdf7;
+  --primario-claro: #22364d;
+  --acento: #e6a64f;
+  --borde: #343c46;
+  --ok: #86d4a0;      --ok-fondo: #1c3325;
+  --error: #f29b93;   --error-fondo: #3d211e;
+  --aviso: #f0c27a;   --aviso-fondo: #3a2d16;
+  --sombra: 0 2px 8px rgba(0, 0, 0, .35);
+  --sobre-primario: #0e1620;
+  --campo: #161b21;
+  --borde-campo: #4a5563;
+  --gris: #2c343d;
+  --cabecera-tabla: #252c34;
+  --hover-fila: #232a32;
+  --destacado: #3a3020;
+  color-scheme: dark;
+}
+
+/* Tamaño de letra. "Normal" respeta el tamaño que la persona tiene configurado en el celular o el navegador
+   (todo el sitio está medido en rem); "Grande" y "Muy grande" lo agrandan a partir de ese tamaño. */
+@supports (font: -apple-system-body) {
+  html { font: -apple-system-body; }   /* iPhone: sigue el tamaño de texto de Ajustes → Pantalla y brillo */
+}
+:root[data-letra="grande"] { font-size: 112.5%; }
+:root[data-letra="muy-grande"] { font-size: 125%; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -63,34 +104,34 @@ footer { text-align: center; padding: 18px 12px; color: var(--suave); font-size:
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* Botones */
-.btn { display: inline-block; background: var(--primario); color: #fff; border: 1px solid var(--primario); border-radius: 9px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; }
+.btn { display: inline-block; background: var(--primario); color: var(--sobre-primario); border: 1px solid var(--primario); border-radius: 9px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; }
 .btn:hover { background: var(--primario-osc); }
-.btn-sec { background: #fff; color: var(--primario); }
+.btn-sec { background: var(--superficie); color: var(--primario); }
 .btn-sec:hover { background: var(--primario-claro); }
 .btn-peligro { background: var(--error); border-color: var(--error); }
-.btn-peligro:hover { background: #8f1c12; }
+.btn-peligro:hover { filter: brightness(.85); }
 .btn-chico { padding: 5px 11px; font-size: .88rem; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 
 /* Etiquetas de estado */
-.etiqueta { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: #eee; color: #444; }
+.etiqueta { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--gris); color: var(--suave); }
 .etiqueta-borrador, .etiqueta-en_curso { background: var(--aviso-fondo); color: var(--aviso); }
 .etiqueta-publicado, .etiqueta-corregido, .etiqueta-activo, .etiqueta-aprobado { background: var(--ok-fondo); color: var(--ok); }
 .etiqueta-cerrado, .etiqueta-inactivo, .etiqueta-desaprobado { background: var(--error-fondo); color: var(--error); }
 .etiqueta-rol { background: var(--primario-claro); color: var(--primario-osc); }
 
 /* Mensajes (aparecen arriba y se van solos) */
-#mensaje { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 520px); z-index: 60; padding: 12px 18px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-weight: 600; background: #fff; border: 1px solid var(--borde); }
-#mensaje.ok { background: var(--ok-fondo); color: var(--ok); border-color: #b8d9bf; }
-#mensaje.error { background: var(--error-fondo); color: var(--error); border-color: #f2c7c4; }
+#mensaje { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 520px); z-index: 60; padding: 12px 18px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-weight: 600; background: var(--superficie); border: 1px solid var(--borde); }
+#mensaje.ok { background: var(--ok-fondo); color: var(--ok); border-color: var(--ok); }
+#mensaje.error { background: var(--error-fondo); color: var(--error); border-color: var(--error); }
 
 /* Tablas */
 .tabla-contenedor { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .93rem; }
 th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--borde); vertical-align: top; }
-th { background: #faf7f0; font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); white-space: nowrap; }
+th { background: var(--cabecera-tabla); font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); white-space: nowrap; }
 td.num, th.num { text-align: right; white-space: nowrap; }
-tr:hover td { background: #fcfaf5; }
+tr:hover td { background: var(--hover-fila); }
 
 /* Ventana modal */
 dialog.modal { border: none; border-radius: var(--radio); padding: 0; width: min(94vw, 620px); max-height: 92vh; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
@@ -104,3 +145,12 @@ dialog.modal::backdrop { background: rgba(20, 25, 35, .5); }
 .vacio { text-align: center; color: var(--suave); padding: 36px 12px; }
 .cargando { text-align: center; color: var(--suave); padding: 28px; }
 .enlace-volver { display: inline-block; margin-bottom: 14px; }
+
+/* Botones de accesibilidad de la barra de arriba (letra y modo oscuro) */
+.btn-accesible { font: inherit; font-weight: 700; min-width: 40px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--borde); border-radius: 9px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.btn-accesible:hover { background: var(--primario-claro); }
+.btn-accesible .texto-movil { display: none; font-weight: 500; }
+@media (max-width: 820px) {
+  .btn-accesible { text-align: left; padding: 8px 12px; }
+  .btn-accesible .texto-movil { display: inline; }
+}
