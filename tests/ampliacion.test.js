@@ -538,3 +538,51 @@ describe('Divisiones con letra (1° a 3°), burbujas (4° a 7°) y materias de t
     assert.equal((await llamar('POST', '/materias', { nombre: 'Años raros', anios: [9] }, e.tAdmin)).estado, 400);
   });
 });
+
+describe('Resultados generales por año y por curso', () => {
+  it('el administrador ve los resultados de toda la escuela, de un año o de un curso, con un resumen por curso', async () => {
+    const todo = await llamar('GET', '/resultados', null, e.tAdmin);
+    assert.equal(todo.estado, 200);
+    assert.equal(todo.datos.seleccion, null);
+    const suma = (lista, campo) => lista.reduce((n, c) => n + Number(c[campo]), 0);
+    assert.ok(suma(todo.datos.por_curso, 'entregas') <= Number(todo.datos.totales.entregas));
+
+    const anio = await llamar('GET', '/resultados?anio=7', null, e.tAdmin);
+    assert.equal(anio.estado, 200, JSON.stringify(anio.datos));
+    assert.equal(anio.datos.seleccion.nombre, '7° año');
+    assert.ok(anio.datos.por_curso.length >= 2 && anio.datos.por_curso.every((c) => c.anio === 7));
+    assert.equal(Number(anio.datos.totales.estudiantes), suma(anio.datos.por_curso, 'estudiantes'));
+    assert.equal(Number(anio.datos.totales.entregas), suma(anio.datos.por_curso, 'entregas'));
+
+    const curso = await llamar('GET', `/resultados?curso=${e.cA}`, null, e.tAdmin);
+    assert.equal(curso.datos.por_curso.length, 1);
+    assert.equal(curso.datos.por_curso[0].id_curso, e.cA);
+    assert.equal(Number(curso.datos.totales.entregas), Number(curso.datos.por_curso[0].entregas));
+    // Las estadísticas de cada cuestionario cuentan solo a los estudiantes de ese curso
+    for (const c of curso.datos.cuestionarios) {
+      const general = todo.datos.cuestionarios.find((x) => x.id_cuestionario === c.id_cuestionario);
+      assert.ok(Number(c.entregas) <= Number(general.entregas));
+      assert.ok(typeof c.cursos_materia === 'string');
+    }
+    // Un curso de 6° no ve los cuestionarios de las materias que son solo de 7°
+    const seis = await llamar('GET', `/resultados?curso=${e.cB}`, null, e.tAdmin);
+    const materiasDe7 = (await llamar('GET', `/materias?curso=${e.cA}`, null, e.tAdmin)).datos.filter((m) => !m.general && !m.ids_cursos.includes(e.cB)).map((m) => m.id_materia);
+    assert.ok(seis.datos.cuestionarios.every((c) => !materiasDe7.includes(c.id_materia)));
+
+    assert.equal((await llamar('GET', '/resultados?anio=9', null, e.tAdmin)).estado, 400);
+    assert.equal((await llamar('GET', '/resultados?curso=99999999', null, e.tAdmin)).estado, 404);
+    const aud = await llamar('GET', '/auditoria?anio=7', null, e.tAdmin);
+    assert.equal(aud.estado, 200);
+    assert.ok(aud.datos.every((a) => /^7°/.test(a.curso)));
+    assert.equal((await llamar('GET', '/auditoria', null, e.tD1)).estado, 403);
+  });
+
+  it('el detalle de un cuestionario dice el curso de cada estudiante', async () => {
+    const todo = await llamar('GET', '/resultados', null, e.tAdmin);
+    const conEntregas = todo.datos.cuestionarios.find((c) => Number(c.entregas) > 0);
+    assert.ok(conEntregas, 'hace falta al menos un cuestionario con entregas');
+    const det = await llamar('GET', `/resultados/${conEntregas.id_cuestionario}`, null, e.tAdmin);
+    assert.equal(det.estado, 200);
+    assert.ok(det.datos.calificaciones.length > 0 && det.datos.calificaciones.every((k) => typeof k.curso === 'string' && k.curso.length > 0));
+  });
+});

@@ -177,3 +177,7 @@ td.col-check, th.col-check { width: 36px; text-align: center; }
 td.col-check input, th.col-check input { width: 20px; height: 20px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .botones-materia .grupo-tipo { flex-basis: 100%; margin: 6px 0 0; }
+
+/* Resultados por año y curso: la fila del año se distingue de las de sus cursos */
+.fila-grupo th { background: var(--primario-claro); color: var(--primario-osc); text-transform: none; font-size: .95rem; letter-spacing: 0; }
+.fila-grupo th .meta { font-weight: 400; }

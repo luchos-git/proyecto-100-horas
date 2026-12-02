@@ -74,7 +74,13 @@
       <div class="tarjeta" id="pl-contenido"></div>
     </section>
     <section data-panel="resultados" hidden>
+      <div class="filtros">
+        <div class="campo"><label for="r-anio">Año</label><select id="r-anio"></select></div>
+        <div class="campo"><label for="r-curso">Curso</label><select id="r-curso"></select></div>
+      </div>
+      <p class="aviso-info" id="r-mostrando"></p>
       <div id="totales" class="resumen"></div>
+      <div class="tarjeta" id="r-tarjeta-cursos"><h2 style="margin-bottom:4px">Resultados por año y curso</h2><p class="meta" style="margin-bottom:10px">Tocá <strong>Ver</strong> para mirar un año o un curso. En rojo, los promedios menores a 6.</p><div class="tabla-contenedor" id="tabla-por-curso"></div></div>
       <div class="tarjeta"><h2 style="margin-bottom:10px">Estadísticas por cuestionario</h2><div class="tabla-contenedor" id="tabla-estadisticas"></div></div>
       <div class="tarjeta"><h2 style="margin-bottom:4px">Cambios de notas</h2><p class="meta" style="margin-bottom:10px">Cada vez que un docente o el administrador modifica una nota queda registrado acá.</p><div class="tabla-contenedor" id="tabla-auditoria"></div></div>
     </section>

@@ -30,6 +30,12 @@ async function iniciarAdministrador() {
     document.querySelector('#tabla-materias').addEventListener('click', alHacerClicMateria);
     document.querySelector('#c-materia').addEventListener('change', cargarCuestionariosAdmin);
     document.querySelector('#c-estado').addEventListener('change', cargarCuestionariosAdmin);
+    document.querySelector('#r-anio').addEventListener('change', (e) => verResultadosDe(e.target.value));
+    document.querySelector('#r-curso').addEventListener('change', (e) => verResultadosDe(filtroResultados.anio, e.target.value));
+    document.querySelector('[data-panel="resultados"]').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ver-anio]');
+        if (b) { verResultadosDe(b.dataset.verAnio, b.dataset.verCurso || ''); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    });
 
     activarTabs({
         porDefecto: 'usuarios',
@@ -282,31 +288,90 @@ const cargarCuestionariosAdmin = () => intentar(async () => {
 });
 
 // ---------- Resultados generales y auditoría ----------
+// Con cientos de estudiantes no sirve una sola lista: se eligen el año y el curso, y hay un resumen por curso.
+const filtroResultados = { anio: '', curso: '' };
+
+const llenarFiltrosResultados = () => {
+    const sAnio = document.querySelector('#r-anio');
+    const sCurso = document.querySelector('#r-curso');
+    const anios = [...new Set(cursosAdmin.map((c) => c.anio))].sort((a, b) => a - b);
+    sAnio.innerHTML = '<option value="">Toda la escuela</option>' + anios.map((a) => `<option value="${a}">${a}° año</option>`).join('');
+    sAnio.value = filtroResultados.anio;
+    const delAnio = cursosAdmin.filter((c) => String(c.anio) === filtroResultados.anio);
+    sCurso.innerHTML = filtroResultados.anio
+        ? `<option value="">Todos los cursos de ${filtroResultados.anio}° año</option>` + delAnio.map((c) => `<option value="${c.id_curso}">${esc(c.nombre)}</option>`).join('')
+        : '<option value="">Primero elegí el año</option>';
+    sCurso.disabled = !filtroResultados.anio;
+    sCurso.value = filtroResultados.curso;
+};
+
+const verResultadosDe = (anio, curso = '') => {
+    filtroResultados.anio = anio ? String(anio) : '';
+    filtroResultados.curso = curso ? String(curso) : '';
+    cargarResultadosGenerales();
+};
+
+// Promedio de varios cursos a partir de cada promedio y su cantidad de entregas.
+const promedioPonderado = (filas) => {
+    const entregas = filas.reduce((n, f) => n + Number(f.entregas), 0);
+    return entregas ? filas.reduce((n, f) => n + Number(f.promedio || 0) * Number(f.entregas), 0) / entregas : null;
+};
+const notaConAlerta = (nota) => (nota === null || nota === undefined ? '—' : `<span class="${Number(nota) < 6 ? 'texto-alerta' : ''}">${fmtNota(nota)}</span>`);
+
 const cargarResultadosGenerales = () => intentar(async () => {
-    const [{ cuestionarios, totales }, auditoria] = await Promise.all([API.get('/resultados'), API.get('/auditoria')]);
+    if (!cursosAdmin.length) await cargarCursosAdmin();
+    llenarFiltrosResultados();
+    const f = new URLSearchParams();
+    if (filtroResultados.curso) f.set('curso', filtroResultados.curso);
+    else if (filtroResultados.anio) f.set('anio', filtroResultados.anio);
+    const [{ cuestionarios, totales, por_curso: porCurso, seleccion }, auditoria] = await Promise.all([API.get(`/resultados?${f}`), API.get(`/auditoria?${f}`)]);
+    document.querySelector('#r-mostrando').innerHTML = `Mostrando: <strong>${esc(seleccion ? seleccion.nombre : 'toda la escuela')}</strong>`
+        + (seleccion ? ' · <button type="button" class="btn-enlace" data-ver-anio="">Volver a toda la escuela</button>' : '');
     document.querySelector('#totales').innerHTML = `
         <div class="dato"><strong>${totales.estudiantes}</strong><span>Estudiantes activos</span></div>
         <div class="dato"><strong>${totales.docentes}</strong><span>Docentes activos</span></div>
         <div class="dato"><strong>${totales.cuestionarios_publicados}</strong><span>Cuestionarios publicados</span></div>
         <div class="dato"><strong>${totales.entregas}</strong><span>Exámenes corregidos</span></div>
-        <div class="dato"><strong>${fmtNota(totales.promedio_general)}</strong><span>Promedio general</span></div>`;
+        <div class="dato"><strong>${fmtNota(totales.promedio_general)}</strong><span>Promedio</span></div>`;
+
+    // Resumen por año y curso (si ya se eligió un curso, no hace falta).
+    const tarjetaCursos = document.querySelector('#r-tarjeta-cursos');
+    tarjetaCursos.hidden = Boolean(filtroResultados.curso);
+    const tablaCursos = document.querySelector('#tabla-por-curso');
+    if (!porCurso.length) mostrarVacio(tablaCursos, 'Todavía no hay cursos.');
+    else {
+        const anios = [...new Set(porCurso.map((c) => c.anio))];
+        const fila = (c) => `<tr><td style="padding-left:22px">${esc(c.nombre)}${c.activo ? '' : ' ' + etiqueta('inactivo')}</td><td class="num">${c.estudiantes}</td><td class="num">${c.entregas}</td>
+            <td class="num">${notaConAlerta(c.promedio)}</td><td class="num">${c.aprobados}</td><td class="num">${c.desaprobados}</td>
+            <td><button type="button" class="btn btn-sec btn-chico" data-ver-anio="${c.anio}" data-ver-curso="${c.id_curso}">Ver</button></td></tr>`;
+        tablaCursos.innerHTML = `<table><thead><tr><th>Año / curso</th><th class="num">Estudiantes</th><th class="num">Exámenes corregidos</th><th class="num">Promedio</th><th class="num">Aprobados</th><th class="num">Desaprobados</th><th></th></tr></thead>
+            <tbody>${anios.map((a) => {
+                const del = porCurso.filter((c) => c.anio === a);
+                const suma = (campo) => del.reduce((n, c) => n + Number(c[campo]), 0);
+                return `<tr class="fila-grupo"><th>${a}° año <span class="meta">(${del.length} ${del.length === 1 ? 'curso' : 'cursos'})</span></th><th class="num">${suma('estudiantes')}</th><th class="num">${suma('entregas')}</th>
+                    <th class="num">${notaConAlerta(promedioPonderado(del))}</th><th class="num">${suma('aprobados')}</th><th class="num">${suma('desaprobados')}</th>
+                    <th>${filtroResultados.anio ? '' : `<button type="button" class="btn btn-sec btn-chico" data-ver-anio="${a}">Ver ${a}° año</button>`}</th></tr>${del.map(fila).join('')}`;
+            }).join('')}</tbody></table>`;
+    }
+
     const tabla = document.querySelector('#tabla-estadisticas');
-    if (!cuestionarios.length) mostrarVacio(tabla, 'Todavía no hay cuestionarios.');
-    else tabla.innerHTML = `<table><thead><tr><th>Cuestionario</th><th>Materia</th><th>Docente</th><th>Estado</th><th class="num">Entregas</th><th class="num">Promedio</th><th class="num">Máx.</th><th class="num">Mín.</th><th class="num">Aprob.</th><th class="num">Desaprob.</th><th></th></tr></thead>
-        <tbody>${cuestionarios.map((c) => `<tr><td><strong>${esc(c.titulo)}</strong></td><td>${esc(c.materia)}</td><td>${esc(c.docente)}</td><td>${etiqueta(c.estado)}</td>
-            <td class="num">${c.entregas}</td><td class="num">${fmtNota(c.nota_promedio)}</td><td class="num">${fmtNota(c.nota_maxima)}</td><td class="num">${fmtNota(c.nota_minima)}</td>
+    if (!cuestionarios.length) mostrarVacio(tabla, seleccion ? 'No hay cuestionarios en las materias de esos cursos.' : 'Todavía no hay cuestionarios.');
+    else tabla.innerHTML = `<table><thead><tr><th>Cuestionario</th><th>Materia</th><th>Quiénes la cursan</th><th>Docente</th><th>Estado</th><th class="num">Entregas</th><th class="num">Promedio</th><th class="num">Máx.</th><th class="num">Mín.</th><th class="num">Aprob.</th><th class="num">Desaprob.</th><th></th></tr></thead>
+        <tbody>${cuestionarios.map((c) => `<tr><td><strong>${esc(c.titulo)}</strong></td><td>${esc(c.materia)}</td><td>${esc(c.cursos_materia)}</td><td>${esc(c.docente)}</td><td>${etiqueta(c.estado)}</td>
+            <td class="num">${c.entregas}</td><td class="num">${notaConAlerta(c.nota_promedio)}</td><td class="num">${fmtNota(c.nota_maxima)}</td><td class="num">${fmtNota(c.nota_minima)}</td>
             <td class="num">${c.aprobados}</td><td class="num">${c.desaprobados}</td>
-            <td>${c.estado === 'borrador' ? '' : `<a class="btn btn-sec btn-chico" href="resultados.html?cuestionario=${c.id_cuestionario}">Detalle</a>`}</td></tr>`).join('')}</tbody></table>`;
+            <td>${c.estado === 'borrador' ? '' : `<a class="btn btn-sec btn-chico" href="resultados.html?cuestionario=${c.id_cuestionario}${filtroResultados.curso ? `&curso=${filtroResultados.curso}` : ''}">Detalle</a>`}</td></tr>`).join('')}</tbody></table>`;
     const tablaAud = document.querySelector('#tabla-auditoria');
     if (!auditoria.length) mostrarVacio(tablaAud, 'Todavía no se modificó ninguna nota.');
-    else tablaAud.innerHTML = `<table><thead><tr><th>Fecha</th><th>Estudiante</th><th>Cuestionario</th><th class="num">Nota anterior</th><th class="num">Nota nueva</th><th>Observación</th><th>Modificó</th></tr></thead>
-        <tbody>${auditoria.map((a) => `<tr><td>${esc(fmtFecha(a.modificado_en))}</td><td>${esc(a.estudiante)}</td><td>${esc(a.cuestionario)}</td>
+    else tablaAud.innerHTML = `<table><thead><tr><th>Fecha</th><th>Estudiante</th><th>Curso</th><th>Cuestionario</th><th class="num">Nota anterior</th><th class="num">Nota nueva</th><th>Observación</th><th>Modificó</th></tr></thead>
+        <tbody>${auditoria.map((a) => `<tr><td>${esc(fmtFecha(a.modificado_en))}</td><td>${esc(a.estudiante)}</td><td>${esc(a.curso)}</td><td>${esc(a.cuestionario)}</td>
             <td class="num">${fmtNota(a.nota_anterior)}</td><td class="num"><strong>${fmtNota(a.nota_nueva)}</strong></td><td>${esc(a.observacion_nueva || '')}</td><td>${esc(a.modificado_por || '—')}</td></tr>`).join('')}</tbody></table>`;
 });
 
 // ---------- Cursos ----------
 const llenarFiltrosCurso = () => {
-    const opciones = cursosAdmin.map((c) => `<option value="${c.id_curso}">${esc(c.nombre)}</option>`).join('');
+    // Agrupadas por año, para encontrar el curso rápido aunque haya muchos.
+    const opciones = opcionesCursosPorAnio(cursosAdmin);
     document.querySelector('#u-curso').innerHTML = '<option value="">Todos</option><option value="sin">Estudiantes sin curso</option>' + opciones;
     document.querySelector('#m-filtro-curso').innerHTML = '<option value="">Todos</option>' + opciones;
     document.querySelector('#pl-curso').innerHTML = cursosAdmin.length ? opciones : '<option value="">(Todavía no hay cursos)</option>';

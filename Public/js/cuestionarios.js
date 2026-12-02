@@ -341,6 +341,9 @@ const mostrarResultadosCuestionario = async (idCuestionario, usuario) => {
     try { r = await API.get(`/resultados/${idCuestionario}`); } catch (error) { return mostrarVacio(contenido, error.message); }
     const { cuestionario: c, resumen, calificaciones, en_riesgo } = r;
     const puedeEditar = usuario.rol === 'docente' || usuario.rol === 'administrador';
+    // Cursos de los estudiantes que entregaron, en el orden en que vienen (por año y curso).
+    const cursos = [...new Map(calificaciones.map((k) => [String(k.id_curso ?? 'sin'), k.curso])).entries()];
+    const variosCursos = cursos.length > 1;
     contenido.innerHTML = `
         <div class="tarjeta"><div class="encabezado-panel" style="margin:0"><h1>${esc(c.titulo)}</h1>${etiqueta(c.estado)}</div>
         <p class="meta">${esc(c.materia)} · ${esc(c.docente)}</p></div>
@@ -356,15 +359,42 @@ const mostrarResultadosCuestionario = async (idCuestionario, usuario) => {
         ${en_riesgo.length ? `<div class="tarjeta"><h2>Estudiantes que todavía no aprobaron</h2><p class="meta" style="margin-bottom:8px">Su mejor nota es menor a 6.</p>
             <p>${en_riesgo.map((e) => `${esc(e.estudiante_apellido)}, ${esc(e.estudiante_nombre)} (${fmtNota(e.mejor_nota)})`).join(' · ')}</p></div>` : ''}
         <div class="tarjeta" style="margin-top:16px"><h2 style="margin-bottom:10px">Calificaciones</h2>
-        ${calificaciones.length ? `<div class="tabla-contenedor"><table>
-            <thead><tr><th>Estudiante</th><th>Correo</th><th class="num">Intento</th><th>Entrega</th><th class="num">Puntos</th><th class="num">%</th><th class="num">Nota</th><th>Observación</th><th></th></tr></thead>
-            <tbody>${calificaciones.map((k) => `<tr>
-                <td>${esc(k.estudiante_apellido)}, ${esc(k.estudiante_nombre)}</td><td>${esc(k.estudiante_email)}</td><td class="num">${k.numero_intento}</td>
-                <td>${esc(fmtFecha(k.fecha_entrega))}</td><td class="num">${fmtNum(k.puntos_obtenidos)} / ${fmtNum(k.puntos_totales)}</td><td class="num">${fmtNum(k.porcentaje)}</td>
-                <td class="num"><strong>${fmtNota(k.nota)}</strong></td><td>${esc(k.observacion || '')}</td>
-                <td style="white-space:nowrap"><a class="btn btn-sec btn-chico" href="resultados.html?intento=${k.id_intento}">Detalle</a>
-                ${puedeEditar ? ` <button class="btn btn-sec btn-chico" data-accion="ajustar" data-id="${k.id_calificacion}">Ajustar nota</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        ${calificaciones.length ? `${variosCursos ? `<div class="filtros">
+                <div class="campo"><label for="rc-curso">Curso</label><select id="rc-curso"><option value="">Todos los cursos</option>${cursos.map(([idC, nombre]) => `<option value="${idC}">${esc(nombre)}</option>`).join('')}</select></div>
+                <div class="campo"><label for="rc-buscar">Buscar estudiante</label><input type="text" id="rc-buscar" placeholder="Apellido o nombre"></div></div>` : ''}
+            <p class="meta" id="rc-cuenta" style="margin-bottom:8px"></p>
+            <div class="tabla-contenedor" id="rc-tabla"></div>`
             : '<p class="vacio">Todavía nadie entregó este cuestionario.</p>'}</div>`;
+    // Con estudiantes de varios cursos (materias de todo el año o en conjunto), se filtra por curso o se busca por nombre.
+    const dibujar = () => {
+        const tablaC = contenido.querySelector('#rc-tabla');
+        if (!tablaC) return;
+        const curso = contenido.querySelector('#rc-curso')?.value || '';
+        const q = (contenido.querySelector('#rc-buscar')?.value || '').trim().toLocaleLowerCase('es');
+        const visibles = calificaciones.filter((k) => (!curso || String(k.id_curso ?? 'sin') === curso)
+            && (!q || `${k.estudiante_apellido} ${k.estudiante_nombre}`.toLocaleLowerCase('es').includes(q)));
+        contenido.querySelector('#rc-cuenta').textContent = visibles.length === calificaciones.length
+            ? `${calificaciones.length} ${calificaciones.length === 1 ? 'entrega' : 'entregas'}`
+            : `${visibles.length} de ${calificaciones.length} entregas`;
+        tablaC.innerHTML = visibles.length ? `<table>
+            <thead><tr><th>Estudiante</th>${variosCursos ? '<th>Curso</th>' : ''}<th>Correo</th><th class="num">Intento</th><th>Entrega</th><th class="num">Puntos</th><th class="num">%</th><th class="num">Nota</th><th>Observación</th><th></th></tr></thead>
+            <tbody>${visibles.map((k) => `<tr>
+                <td>${esc(k.estudiante_apellido)}, ${esc(k.estudiante_nombre)}</td>${variosCursos ? `<td>${esc(k.curso)}</td>` : ''}<td>${esc(k.estudiante_email)}</td><td class="num">${k.numero_intento}</td>
+                <td>${esc(fmtFecha(k.fecha_entrega))}</td><td class="num">${fmtNum(k.puntos_obtenidos)} / ${fmtNum(k.puntos_totales)}</td><td class="num">${fmtNum(k.porcentaje)}</td>
+                <td class="num"><strong class="${Number(k.nota) < 6 ? 'texto-alerta' : ''}">${fmtNota(k.nota)}</strong></td><td>${esc(k.observacion || '')}</td>
+                <td style="white-space:nowrap"><a class="btn btn-sec btn-chico" href="resultados.html?intento=${k.id_intento}">Detalle</a>
+                ${puedeEditar ? ` <button class="btn btn-sec btn-chico" data-accion="ajustar" data-id="${k.id_calificacion}">Ajustar nota</button>` : ''}</td></tr>`).join('')}</tbody></table>`
+            : '<p class="vacio">No hay entregas con ese filtro.</p>';
+    };
+    const sCurso = contenido.querySelector('#rc-curso');
+    if (sCurso) {
+        const pedido = new URLSearchParams(location.search).get('curso');
+        if (pedido && [...sCurso.options].some((o) => o.value === pedido)) sCurso.value = pedido;
+        sCurso.addEventListener('change', dibujar);
+        let espera;
+        contenido.querySelector('#rc-buscar').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(dibujar, 200); });
+    }
+    dibujar();
     contenido.onclick = (evento) => {
         const boton = evento.target.closest('[data-accion="ajustar"]');
         if (boton) formularioAjusteNota(calificaciones.find((k) => k.id_calificacion === Number(boton.dataset.id)), () => mostrarResultadosCuestionario(idCuestionario, usuario));
