@@ -13,7 +13,7 @@ Todas las consultas del servidor son **parametrizadas** (`?`): los datos del usu
 | GROUP BY | Vista de estadísticas; validación de publicación; estudiantes en riesgo |
 | HAVING | `services/cuestionarios.js` (preguntas que no tienen de 2 a 6 opciones o no tienen 1 correcta) y `routes/resultados.js` (estudiantes cuya mejor nota es menor a 6) |
 | INNER JOIN | `vista_resultados_estudiantes` (5 tablas), corrección, listados de cuestionarios |
-| LEFT JOIN | `vista_estadisticas_cuestionarios` (muestra cuestionarios sin entregas) y la validación al publicar (preguntas sin opciones) |
+| LEFT JOIN | `vista_estadisticas_cuestionarios` (muestra cuestionarios sin entregas), la validación al publicar (preguntas sin opciones) y el resumen por curso de `GET /api/resultados` (cursos sin notas también aparecen; usa un LEFT JOIN anidado `LEFT JOIN (usuarios INNER JOIN intentos INNER JOIN calificaciones) ON ...`) |
 | EXISTS / NOT EXISTS | Qué materias ve cada estudiante (`CONDICION_MATERIA_ESTUDIANTE` en `services/acceso.js`: generales = sin filas en `materias_cursos`, o con la burbuja del estudiante) y el resumen de Asignaciones (materias sin docente, cursos sin preceptor) |
 | Subconsultas | `GET /api/evaluaciones/disponibles` (intentos realizados, intento en curso, mejor nota), `GET /api/mis-calificaciones` (promedio del cuestionario), cantidad de preguntas en las vistas |
 | Vistas | `BDD/vistas.sql` |
@@ -25,15 +25,30 @@ Todas las consultas del servidor son **parametrizadas** (`?`): los datos del usu
 ## Para probar a mano en phpMyAdmin
 
 ```sql
--- Materias con sus burbujas: una fila = una burbuja, varias = en conjunto, ninguna = general (GROUP_CONCAT + LEFT JOIN)
+-- Materias con sus cursos: una fila = un curso o burbuja, varias = en conjunto, ninguna = general.
+-- "anios" muestra las materias de todo el año (tabla materias_anios). (GROUP_CONCAT + LEFT JOIN)
 SELECT m.nombre, m.tipo,
-       COALESCE(GROUP_CONCAT(CONCAT(c.anio, '° ', c.division, ' ', c.especialidad) ORDER BY c.division SEPARATOR ' + '), 'General') AS burbujas,
-       COUNT(mc.id_curso) > 1 AS en_conjunto
+       COALESCE(GROUP_CONCAT(DISTINCT CONCAT(c.anio, '° ', c.division, ' ', c.especialidad) ORDER BY c.division SEPARATOR ' + '), 'General') AS cursos,
+       GROUP_CONCAT(DISTINCT CONCAT(ma.anio, '° año')) AS anios,
+       COUNT(DISTINCT mc.id_curso) > 1 AS en_conjunto
 FROM materias m
 LEFT JOIN materias_cursos mc ON mc.id_materia = m.id_materia
 LEFT JOIN cursos c ON c.id_curso = mc.id_curso
+LEFT JOIN materias_anios ma ON ma.id_materia = m.id_materia
 GROUP BY m.id_materia, m.nombre, m.tipo
 ORDER BY m.tipo, m.nombre;
+
+-- Resultados por curso (lo que muestra "Resultados por año y curso"): promedio, aprobados y desaprobados
+SELECT c.anio, c.division, c.especialidad,
+       COUNT(ca.id_calificacion) AS examenes, ROUND(AVG(ca.nota), 2) AS promedio,
+       COALESCE(SUM(ca.nota >= 6), 0) AS aprobados, COALESCE(SUM(ca.nota < 6), 0) AS desaprobados
+FROM cursos c
+LEFT JOIN (usuarios e
+  INNER JOIN intentos i ON i.id_estudiante = e.id_usuario
+  INNER JOIN calificaciones ca ON ca.id_intento = i.id_intento)
+  ON e.id_curso = c.id_curso AND e.rol = 'estudiante'
+GROUP BY c.id_curso, c.anio, c.division, c.especialidad
+ORDER BY c.anio, c.especialidad, c.division;
 
 -- Estudiantes que todavía no tienen curso (para asignarlos)
 SELECT apellido, nombre, email FROM usuarios WHERE rol = 'estudiante' AND id_curso IS NULL ORDER BY apellido;

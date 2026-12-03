@@ -18,6 +18,7 @@ rectangle "Aula de Evaluaciones – Técnica 7 José Hernández" {
     usecase "CU2\nIniciar sesión" as CU2
     usecase "CU3\nCerrar sesión" as CU3
     usecase "CU18\nCambiar mi contraseña" as CU18
+    usecase "CU33\nAgrandar la letra\ny usar modo oscuro" as CU33
   }
   package "Estudiante" {
     usecase "CU4\nConsultar evaluaciones\ndisponibles" as CU4
@@ -35,6 +36,7 @@ rectangle "Aula de Evaluaciones – Técnica 7 José Hernández" {
     usecase "CU11\nPublicar / cerrar\ncuestionario" as CU11
     usecase "CU12\nConsultar resultados" as CU12
     usecase "CU13\nAjustar una nota" as CU13
+    usecase "CU34\nFiltrar resultados por curso\ny buscar un estudiante" as CU34
     usecase "CU24\nCrear y publicar tareas" as CU24
     usecase "CU25\nCorregir o devolver\nuna entrega" as CU25
     usecase "CU26\nCompletar la planilla\ny la nota final" as CU26
@@ -46,13 +48,13 @@ rectangle "Aula de Evaluaciones – Técnica 7 José Hernández" {
   }
   package "Administrador" {
     usecase "CU14\nGestionar usuarios" as CU14
-    usecase "CU15\nGestionar materias\ny docentes" as CU15
-    usecase "CU16\nConsultar cuestionarios\ny estadísticas generales" as CU16
+    usecase "CU15\nGestionar materias\n(todo el año, un curso,\nen conjunto o general)" as CU15
+    usecase "CU16\nConsultar resultados\npor año y curso" as CU16
     usecase "CU17\nConsultar auditoría\nde notas" as CU17
     usecase "CU19\nAprobar cuentas\npendientes" as CU19
     usecase "CU20\nEliminar cuentas\nde prueba" as CU20
     usecase "CU30\nGestionar cursos\ny preceptores" as CU30
-    usecase "CU31\nAsignar estudiantes a su curso\n(año, burbuja, especialidad)" as CU31
+    usecase "CU31\nAsignar estudiantes a su curso\n(año, división o burbuja,\nespecialidad)" as CU31
     usecase "CU32\nAsignar materias\na cada docente" as CU32
   }
 }
@@ -100,11 +102,16 @@ ADM --> CU2
 EST --> CU3
 DOC --> CU3
 ADM --> CU3
+EST --> CU33
+DOC --> CU33
+PRE --> CU33
+ADM --> CU33
 
 CU6 .> CU7 : <<include>>
 CU5 .> CU6 : <<extend>>
 CU10 .> CU9 : <<extend>>
 CU13 .> CU12 : <<extend>>
+CU34 .> CU12 : <<extend>>
 CU19 .> CU14 : <<extend>>
 CU20 .> CU14 : <<extend>>
 CU25 .> CU24 : <<extend>>
